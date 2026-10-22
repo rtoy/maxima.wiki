@@ -3,7 +3,7 @@
 This note covers how Maxima should evaluate the incomplete elliptic integral of the third kind,
 
 $$
-\Pi(n;\varphi\,|\,m) = \int_0^{\varphi} \frac{d\theta}{\left(1 - n\sin^2\theta\right)\sqrt{1 - m\sin^2\theta}},
+\Pi(n;\varphi\thinspace|\thinspace m) = \int_0^{\varphi} \frac{d\theta}{\left(1 - n\sin^2\theta\right)\sqrt{1 - m\sin^2\theta}},
 $$
 
 for real $n > 1$, where the integrand has poles on the path of integration. It explains:
@@ -42,7 +42,7 @@ and at $\pi - \theta^{\ast}$ and their translates by $k\pi$. Once $\varphi > \th
 Mathematica, Wolfram|Alpha and mpmath use the analytic continuation. For example,
 
 $$
-\Pi(1.5\,|\,0.5) = -0.45672031345290990\ldots \;-\; 2.72069904635132678\ldots\, i .
+\Pi(1.5\thinspace|\thinspace 0.5) = -0.45672031345290990\ldots \ -\  2.72069904635132678\ldots\thinspace  i .
 $$
 
 Before this change, Maxima returned only the real part, $-0.45672\ldots$, which is the CPV.
@@ -52,7 +52,7 @@ Before this change, Maxima returned only the real part, $-0.45672\ldots$, which 
 Maxima evaluates $\Pi$ through Carlson's symmetric integrals:
 
 $$
-\Pi(n;\varphi\,|\,m) = \sin\varphi\; R_F\!\left(c^2,\, 1 - m s^2,\, 1\right) + \frac{n}{3}\, s^3\, R_J\!\left(c^2,\, 1 - m s^2,\, 1,\, 1 - n s^2\right),
+\Pi(n;\varphi\thinspace|\thinspace m) = \sin\varphi\  R_F\negthinspace\left(c^2,\thinspace  1 - m s^2,\thinspace  1\right) + \frac{n}{3}\thinspace  s^3\thinspace  R_J\negthinspace\left(c^2,\thinspace  1 - m s^2,\thinspace  1,\thinspace  1 - n s^2\right),
 $$
 
 where $s = \sin\varphi$ and $c = \cos\varphi$. When $n s^2 > 1$, the fourth argument $p = 1 - n s^2$ of $R_J$ is negative.
@@ -60,7 +60,7 @@ where $s = \sin\varphi$ and $c = \cos\varphi$. When $n s^2 > 1$, the fourth argu
 `bf-rj` handles real $x, y, z \ge 0$ with $p < 0$ through Carlson (1995), eq. (33), which is the same as DLMF 19.20.14:
 
 $$
-(y + q)\, R_J(x, y, z, -q) = (p - y)\, R_J(x, y, z, p) - 3 R_F(x, y, z) + 3\sqrt{\frac{xyz}{xz + pq}}\; R_C(xz + pq,\, pq),
+(y + q)\thinspace  R_J(x, y, z, -q) = (p - y)\thinspace  R_J(x, y, z, p) - 3 R_F(x, y, z) + 3\sqrt{\frac{xyz}{xz + pq}}\  R_C(xz + pq,\thinspace  pq),
 $$
 
 with
@@ -71,7 +71,7 @@ $$
 
 and $x, y, z$ permuted so that $(z - y)(y - x) > 0$. Carlson states that this gives the Cauchy principal value, which is real. So the existing code returns the CPV of $\Pi$ whenever this branch is taken.
 
-The real part was verified independently: a brute-force symmetric cut-out around the pole converges to the same value. For $\Pi(1.5;\,1.2\,|\,0.5)$, both give $0.75009395785731911\ldots$.
+The real part was verified independently: a brute-force symmetric cut-out around the pole converges to the same value. For $\Pi(1.5;\thinspace 1.2\thinspace|\thinspace 0.5)$, both give $0.75009395785731911\ldots$.
 
 Carlson (1995) does not say how to get the imaginary part, and it does not treat the complete case $x = 0$. The next sections derive the imaginary part directly from the integral.
 
@@ -80,13 +80,13 @@ Carlson (1995) does not say how to get the imaginary part, and it does not treat
 Let $f$ be continuous at $0$, and let $a < 0 < b$. Then
 
 $$
-\lim_{\varepsilon \to 0^{+}} \int_a^b \frac{f(x)}{x \pm i\varepsilon}\, dx = \mathrm{PV}\!\int_a^b \frac{f(x)}{x}\, dx \;\mp\; i\pi f(0).
+\lim_{\varepsilon \to 0^{+}} \int_a^b \frac{f(x)}{x \pm i\varepsilon}\thinspace  dx = \mathrm{PV}\negthinspace\int_a^b \frac{f(x)}{x}\thinspace  dx \ \mp\  i\pi f(0).
 $$
 
 In distributional form this reads
 
 $$
-\frac{1}{x \pm i0} = \mathrm{PV}\,\frac{1}{x} \mp i\pi\,\delta(x).
+\frac{1}{x \pm i0} = \mathrm{PV}\thinspace\frac{1}{x} \mp i\pi\thinspace\delta(x).
 $$
 
 The real part of the limit is the principal value. The imaginary part is $\pi$ times the regular factor of the integrand, evaluated at the singularity.
@@ -122,7 +122,7 @@ $$
 Substituting into the Sokhotski–Plemelj formula gives
 
 $$
-\Pi(n - i0;\varphi\,|\,m) = \mathrm{PV}\!\int_0^{\varphi} \frac{h(\theta)}{g(\theta)}\, d\theta \;-\; i\pi \sum_{\theta_k \in (0,\varphi)} \frac{h(\theta_k)}{\lvert g'(\theta_k)\rvert} .
+\Pi(n - i0;\varphi\thinspace|\thinspace m) = \mathrm{PV}\negthinspace\int_0^{\varphi} \frac{h(\theta)}{g(\theta)}\thinspace  d\theta \ -\  i\pi \sum_{\theta_k \in (0,\varphi)} \frac{h(\theta_k)}{\lvert g'(\theta_k)\rvert} .
 $$
 
 ### Step 3: evaluate at $\theta^{\ast}$
@@ -138,7 +138,7 @@ $$
 Each pole therefore contributes
 
 $$
--\,i\pi\,\frac{\sqrt{n/(n - m)}}{2\sqrt{n - 1}} = -\,i\,\frac{\pi}{2}\sqrt{\frac{n}{(n - 1)(n - m)}} .
+-\thinspace i\pi\thinspace\frac{\sqrt{n/(n - m)}}{2\sqrt{n - 1}} = -\thinspace i\thinspace\frac{\pi}{2}\sqrt{\frac{n}{(n - 1)(n - m)}} .
 $$
 
 ### Step 4: count the poles
@@ -157,14 +157,14 @@ $$
 \sigma = \frac{\pi}{2}\sqrt{\frac{1.5}{0.5 \cdot 1.0}} = \frac{\pi}{2}\sqrt{3} = 2.72069904635132678\ldots
 $$
 
-This matches the imaginary part of $\Pi(1.5\,|\,0.5)$ in §1.
+This matches the imaginary part of $\Pi(1.5\thinspace|\thinspace 0.5)$ in §1.
 
 ## 5. The same result as a contour indentation
 
 With $n \to n - i\varepsilon$, the pole moves to
 
 $$
-\theta \approx \theta^{\ast} + i\varepsilon\,\frac{\sin^2\theta^{\ast}}{\lvert g'(\theta^{\ast})\rvert},
+\theta \approx \theta^{\ast} + i\varepsilon\thinspace\frac{\sin^2\theta^{\ast}}{\lvert g'(\theta^{\ast})\rvert},
 $$
 
 just above the real axis. The path along the real axis therefore passes below the pole. That is equivalent to indenting the path with a small semicircle below the pole. The semicircle goes counterclockwise around the pole, so it contributes $+i\pi$ times the residue:
@@ -172,7 +172,7 @@ just above the real axis. The path along the real axis therefore passes below th
 $$
 \mathop{\mathrm{Res}}_{\theta = \theta^{\ast}} \frac{h}{g} = \frac{h(\theta^{\ast})}{g'(\theta^{\ast})} = -\frac{1}{2}\sqrt{\frac{n}{(n - 1)(n - m)}},
 \qquad
-i\pi \cdot \mathop{\mathrm{Res}} = -\,i\sigma .
+i\pi \cdot \mathop{\mathrm{Res}} = -\thinspace i\sigma .
 $$
 
 The result is the same as in §4.
@@ -190,7 +190,7 @@ Let $\theta_b = \arcsin(1/\sqrt{m})$ be the branch point of $\sqrt{1 - m\sin^2\t
 | $n < 1$ | No pole on the path | Nothing to add |
 | $n = 1$ | Double zero at $\pi/2$, so the integral diverges for $\varphi \ge \pi/2$ | None; no principal value exists |
 | $n > 1,\ m \le 1$ | Poles at $\pm\theta^{\ast} + k\pi$ | Add $-i\sigma$ for each pole crossed |
-| $n > 1,\ 1 < m < n$, and $\theta^{\ast} < \lvert\varphi_r\rvert \le \theta_b$ | Pole crossed before the branch point | Add $-i\sigma\,\mathrm{sgn}(\varphi_r)$ |
+| $n > 1,\ 1 < m < n$, and $\theta^{\ast} < \lvert\varphi_r\rvert \le \theta_b$ | Pole crossed before the branch point | Add $-i\sigma\thinspace\mathrm{sgn}(\varphi_r)$ |
 | $n > 1,\ 1 < m < n$, and $\lvert\varphi_r\rvert > \theta_b$ | Past the branch point | Nothing to add; `bf-rj1` already gives the $n - i0$ value |
 | $n > 1,\ m > n$ | Branch point comes before the pole, where $h$ is imaginary | Nothing to add; `bf-rj1` already gives the $n - i0$ value |
 | $m = n$ | Pole and branch point coincide, giving $g^{-3/2}$, which is not integrable | None; only a Hadamard finite part exists |
@@ -207,7 +207,7 @@ These rules were found by comparing the uncorrected code with mpmath over a grid
 `bf-elliptic-pi` reduces $\varphi$ by multiples of $\pi$,
 
 $$
-\Pi(n;\, \varphi_r + k\pi\,|\,m) = 2k\,\Pi(n\,|\,m) + \Pi(n;\, \varphi_r\,|\,m),
+\Pi(n;\thinspace\varphi_r + k\pi\thinspace|\thinspace m) = 2k\thinspace\Pi(n\thinspace|\thinspace m) + \Pi(n;\thinspace\varphi_r\thinspace|\thinspace m),
 $$
 
 and sums the CPV pieces. The new function `bf-elliptic-pi-residue`, in the `bigfloat` package in `src/ellipt.lisp`, computes the imaginary correction:
@@ -257,23 +257,23 @@ New tests in `tests/rtest_elliptic.mac` check each case in both double float and
 
 | $(n,\ \varphi,\ m)$ | What it covers | Reference value |
 |---|---|---|
-| $(1.5,\ \pi/2,\ 0.5)$ | Complete integral, $0 < m < 1$ | $-0.456720313452909897 - 2.720699046351326776\,i$ |
-| $(1.5,\ 1.25,\ 0.5)$ | Pole crossed | $0.545248053746195541 - 2.720699046351326776\,i$ |
+| $(1.5,\ \pi/2,\ 0.5)$ | Complete integral, $0 < m < 1$ | $-0.456720313452909897 - 2.720699046351326776\thinspace i$ |
+| $(1.5,\ 1.25,\ 0.5)$ | Pole crossed | $0.545248053746195541 - 2.720699046351326776\thinspace i$ |
 | $(1.5,\ 0.625,\ 0.5)$ | Pole not reached; imaginary part is exactly $0$ | $0.827387372389447886$ |
-| $(1.5,\ -1.25,\ 0.5)$ | Odd in $\varphi$ | $-0.545248053746195541 + 2.720699046351326776\,i$ |
-| $(1.5,\ 2.5,\ 0.5)$ | Reduction by $\pi$ | $-1.779327655628395173 - 5.441398092702653552\,i$ |
-| $(1.5,\ 4.0,\ 0.5)$ | Reduction by $\pi$ | $0.871635485678527766 - 5.441398092702653552\,i$ |
-| $(2,\ 1,\ -0.75)$ | $m < 0$ | $0.779446017152295514 - 1.339579608485734033\,i$ |
-| $(1.5,\ \pi/2,\ -0.75)$ | Complete integral, $m < 0$ | $0.233606481142978194 - 1.813799364234217851\,i$ |
-| $(0.5,\ -1.25,\ 2)$ | $n < 1$, negative $\varphi$, complex result | $-1.532738349029281103 + 1.460480317267677154\,i$ |
-| $(4,\ 0.625,\ 2)$ | $1 < m < n$, pole crossed before the branch point | $0.555008279584908678 - 1.282549830161864096\,i$ |
-| $(4,\ 1,\ 2)$ | $1 < m < n$, past the branch point | $-0.221709571883221198 - 0.751955515548111328\,i$ |
-| $(1.5,\ 1.25,\ 3)$ | $m > n$ | $-0.780810492104561147 - 1.131673674679173545\,i$ |
+| $(1.5,\ -1.25,\ 0.5)$ | Odd in $\varphi$ | $-0.545248053746195541 + 2.720699046351326776\thinspace i$ |
+| $(1.5,\ 2.5,\ 0.5)$ | Reduction by $\pi$ | $-1.779327655628395173 - 5.441398092702653552\thinspace i$ |
+| $(1.5,\ 4.0,\ 0.5)$ | Reduction by $\pi$ | $0.871635485678527766 - 5.441398092702653552\thinspace i$ |
+| $(2,\ 1,\ -0.75)$ | $m < 0$ | $0.779446017152295514 - 1.339579608485734033\thinspace i$ |
+| $(1.5,\ \pi/2,\ -0.75)$ | Complete integral, $m < 0$ | $0.233606481142978194 - 1.813799364234217851\thinspace i$ |
+| $(0.5,\ -1.25,\ 2)$ | $n < 1$, negative $\varphi$, complex result | $-1.532738349029281103 + 1.460480317267677154\thinspace i$ |
+| $(4,\ 0.625,\ 2)$ | $1 < m < n$, pole crossed before the branch point | $0.555008279584908678 - 1.282549830161864096\thinspace i$ |
+| $(4,\ 1,\ 2)$ | $1 < m < n$, past the branch point | $-0.221709571883221198 - 0.751955515548111328\thinspace i$ |
+| $(1.5,\ 1.25,\ 3)$ | $m > n$ | $-0.780810492104561147 - 1.131673674679173545\thinspace i$ |
 
 The last tests check the sign convention without relying on reference values:
 
-- $\Pi(n - i\varepsilon;\, \varphi\,|\,m)$, computed through the complex path, must equal the new real-$n$ result.
-- $\Pi(n + i\varepsilon;\, \varphi\,|\,m)$ must equal its complex conjugate.
+- $\Pi(n - i\varepsilon;\thinspace\varphi\thinspace|\thinspace m)$, computed through the complex path, must equal the new real-$n$ result.
+- $\Pi(n + i\varepsilon;\thinspace\varphi\thinspace|\thinspace m)$ must equal its complex conjugate.
 
 They use $\varepsilon = 10^{-14}$ in float and $10^{-30}$ in bigfloat.
 
