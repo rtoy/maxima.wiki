@@ -77,19 +77,22 @@ Carlson (1995) does not say how to get the imaginary part, and it does not treat
 
 ## 3. The Sokhotski–Plemelj formula
 
-Let $f$ be continuous at $0$, and let $a < 0 < b$. Then
+Let $a < 0 < b$, and let $f$ be differentiable near $0$ (Hölder continuity is enough). Then
 
 $$
 \lim_{\varepsilon \to 0^{+}} \int_a^b \frac{f(x)}{x \pm i\varepsilon}\thinspace  dx = \mathrm{PV}\negthinspace\int_a^b \frac{f(x)}{x}\thinspace  dx \ \mp\  i\pi f(0).
 $$
 
-In distributional form this reads
-
-$$
-\frac{1}{x \pm i0} = \mathrm{PV}\thinspace\frac{1}{x} \mp i\pi\thinspace\delta(x).
-$$
-
 The real part of the limit is the principal value. The imaginary part is $\pi$ times the regular factor of the integrand, evaluated at the singularity.
+
+To see why, split the kernel into real and imaginary parts:
+
+$$
+\frac{1}{x \pm i\varepsilon} = \frac{x}{x^2 + \varepsilon^2} \mp i\thinspace\frac{\varepsilon}{x^2 + \varepsilon^2} .
+$$
+
+- The real part equals $1/x$ except within about $\varepsilon$ of $0$, where it stays bounded and is odd. Integrated against $f$, it tends to the principal value.
+- The imaginary part is a peak of width about $\varepsilon$ at $0$, with total area $\int_{-\infty}^{\infty} \varepsilon/(x^2 + \varepsilon^2)\thinspace dx = \pi$. As $\varepsilon \to 0$ it only sees $f(0)$, so it contributes $\mp i\pi f(0)$.
 
 ## 4. Applying it to Π
 
@@ -109,17 +112,18 @@ $$
 1 - (n - i\varepsilon)\sin^2\theta = g(\theta) + i\varepsilon\sin^2\theta .
 $$
 
-Near the pole, $\sin^2\theta \approx 1/n > 0$, so the perturbation is a positive infinitesimal. The integrand therefore becomes $h/(g + i0)$.
+Near the pole, $1 - n\sin^2\theta \approx 0$, so $\sin^2\theta \approx 1/n > 0$. The denominator is therefore $g(\theta) + i\varepsilon'$ with $\varepsilon' = \varepsilon\sin^2\theta \approx \varepsilon/n > 0$, which has the $+i\varepsilon$ form of §3. Away from the poles $g \ne 0$, and the extra term vanishes in the limit.
 
-### Step 2: change variables in the delta function
+### Step 2: apply the formula at each pole
 
-Since $g$ has only simple zeros $\theta_k$,
+Take a small interval $(\theta_k - \delta,\ \theta_k + \delta)$ around a pole $\theta_k$, and substitute $u = g(\theta)$, so that $d\theta = du/g'(\theta)$. At $\theta^{\ast}$, $g' < 0$, so $u$ decreases from $b = g(\theta^{\ast} - \delta) > 0$ to $a = g(\theta^{\ast} + \delta) < 0$ as $\theta$ increases. Reversing the limits absorbs the sign:
 
 $$
-\delta\big(g(\theta)\big) = \sum_k \frac{\delta(\theta - \theta_k)}{\lvert g'(\theta_k)\rvert} .
+\int_{\theta^{\ast} - \delta}^{\theta^{\ast} + \delta} \frac{h(\theta)}{g(\theta) + i\varepsilon'}\thinspace d\theta
+= \int_{a}^{b} \frac{h(\theta(u))}{\lvert g'(\theta(u))\rvert}\cdot\frac{du}{u + i\varepsilon'} .
 $$
 
-Substituting into the Sokhotski–Plemelj formula gives
+At poles where $g' > 0$, such as $\pi - \theta^{\ast}$, $u$ increases and the same expression results directly. This is now the integral of §3, with $f(u) = h(\theta(u))/\lvert g'(\theta(u))\rvert$ and $f(0) = h(\theta_k)/\lvert g'(\theta_k)\rvert$. The parts of the path away from the poles have no singularity and need nothing special. Adding everything up gives
 
 $$
 \Pi(n - i0;\varphi\thinspace|\thinspace m) = \mathrm{PV}\negthinspace\int_0^{\varphi} \frac{h(\theta)}{g(\theta)}\thinspace  d\theta \ -\  i\pi \sum_{\theta_k \in (0,\varphi)} \frac{h(\theta_k)}{\lvert g'(\theta_k)\rvert} .
