@@ -1,4 +1,4 @@
-# Principal value of `elliptic_pi` for $n > 1$
+# Complex values of `elliptic_pi` for $n > 1$
 
 This note covers how Maxima should evaluate the incomplete elliptic integral of the third kind,
 
@@ -20,11 +20,12 @@ for real $n > 1$, where the integrand has poles on the path of integration. It e
 3. [The Sokhotski–Plemelj formula](#3-the-sokhotskiplemelj-formula)
 4. [Applying it to Π](#4-applying-it-to-π)
 5. [The same result as a contour indentation](#5-the-same-result-as-a-contour-indentation)
-6. [Regions of the real parameter space](#6-regions-of-the-real-parameter-space)
-7. [Implementation](#7-implementation)
-8. [Tests](#8-tests)
-9. [Known limitations](#9-known-limitations)
-10. [References](#10-references)
+6. [A check from the change-of-parameter transformation](#6-a-check-from-the-change-of-parameter-transformation)
+7. [Regions of the real parameter space](#7-regions-of-the-real-parameter-space)
+8. [Implementation](#8-implementation)
+9. [Tests](#9-tests)
+10. [Known limitations](#10-known-limitations)
+11. [References](#11-references)
 
 ## 1. The problem
 
@@ -183,7 +184,89 @@ The result is the same as in §4.
 
 Taking $n + i0$ instead puts the pole below the path and gives the complex conjugate. The CPV is the average of the two one-sided limits. Mathematica, Wolfram|Alpha and mpmath all use the $n - i0$ side.
 
-## 6. Regions of the real parameter space
+## 6. A check from the change-of-parameter transformation
+
+For $n > 1$ and $m < n$, let
+
+$$
+N = \frac{m}{n}, \qquad c = \csc^2\varphi, \qquad \Delta = \sqrt{1 - m\sin^2\varphi}, \qquad p_1 = \sqrt{(n - 1)\left(1 - \frac{m}{n}\right)} .
+$$
+
+The change-of-parameter transformation for $\Pi$ (DLMF §19.7(iii); A&S 17.7) relates $\Pi(n)$ to $\Pi(N)$:
+
+$$
+\Pi(n;\varphi\thinspace|\thinspace m) = F(\varphi\thinspace|\thinspace m) - \Pi(N;\varphi\thinspace|\thinspace m) + \sqrt{c}\thinspace R_C\big((c - 1)(c - m),\ (c - n)(c - N)\big) .
+$$
+
+When $0 < m < 1$, $0 < N < m < 1$, so $\Pi(N;\varphi\thinspace|\thinspace m)$ has no pole on the path. The singular behaviour is all in the last term, which can be written with elementary functions.
+
+**The last term in elementary form.** For $0 < y < x$, $R_C$ reduces to an inverse hyperbolic tangent (DLMF §19.2(iv)):
+
+$$
+R_C(x, y) = \frac{1}{\sqrt{x - y}}\thinspace\mathrm{artanh}\sqrt{\frac{x - y}{x}} .
+$$
+
+Here $x = (c - 1)(c - m)$ and $y = (c - n)(c - N)$. In $x - y$ the constant terms $m$ and $nN$ cancel, because $nN = m$:
+
+$$
+x - y = c\thinspace(n + N - 1 - m) = c\thinspace(n - 1)\left(1 - \frac{m}{n}\right) = c\thinspace p_1^2 .
+$$
+
+With $c - 1 = \cot^2\varphi$ and $c - m = \Delta^2/\sin^2\varphi$, for $0 < \varphi < \pi/2$:
+
+$$
+\sqrt{x} = \frac{\Delta\cos\varphi}{\sin^2\varphi}, \qquad
+\sqrt{x - y} = \frac{p_1}{\sin\varphi}, \qquad
+\sqrt{\frac{x - y}{x}} = \frac{p_1\tan\varphi}{\Delta} .
+$$
+
+Since $\sqrt{c} = 1/\sin\varphi$, the factor $\sqrt{c}/\sqrt{x - y}$ is $1/p_1$. So, using $\mathrm{artanh}\thinspace t = \tfrac{1}{2}\ln\big((1 + t)/(1 - t)\big)$,
+
+$$
+\sqrt{c}\thinspace R_C\big((c - 1)(c - m),\ (c - n)(c - N)\big)
+= \frac{1}{p_1}\thinspace\mathrm{artanh}\frac{p_1\tan\varphi}{\Delta}
+= \frac{1}{2p_1}\ln\frac{\Delta + p_1\tan\varphi}{\Delta - p_1\tan\varphi} .
+$$
+
+This form holds while $0 < y < x$, which is before the pole: there $c > n$, so $y > 0$, and $t = p_1\tan\varphi/\Delta < 1$.
+
+**The logarithm changes sign at the pole.** At $\varphi = \theta^{\ast}$, $\tan\theta^{\ast} = 1/\sqrt{n - 1}$, so
+
+$$
+p_1\tan\theta^{\ast} = \sqrt{1 - \frac{m}{n}} = \Delta(\theta^{\ast}) .
+$$
+
+The denominator $\Delta - p_1\tan\varphi$ is positive before the pole and negative past it.
+
+- **Before the pole,** every term is real.
+- **Past the pole,** $c < n$, so $y < 0$ and $t > 1$, and the argument of the logarithm is negative. The Cauchy principal value of $R_C$ for a negative second argument is the real part, $\tfrac{1}{2p_1}\ln\lvert(\Delta + p_1\tan\varphi)/(\Delta - p_1\tan\varphi)\rvert$, and with it the identity reproduces the real CPV of §2.
+- **The imaginary part** comes from continuing $\mathrm{artanh}\thinspace t$ past $t = 1$: for $t > 1$ it is $\tfrac{1}{2}\ln\lvert(1 + t)/(1 - t)\rvert \pm i\pi/2$. That adds $\pm i\pi/(2p_1)$, and
+
+$$
+\frac{\pi}{2p_1} = \frac{\pi}{2}\sqrt{\frac{n}{(n - 1)(n - m)}} = \sigma ,
+$$
+
+the same magnitude as §4. Taking $-i\pi$ gives the $n - i0$ value; the principal branch $+i\pi$ gives the $n + i0$ value, the conjugate.
+
+So a standard identity gives the same imaginary part as the Sokhotski–Plemelj argument. The sign still has to be chosen to match the $n - i0$ convention.
+
+**The complete case.** As $\varphi \to \pi/2$, $\tan\varphi \to \infty$, the argument of the logarithm tends to $-1$, and its real part tends to $0$. With $F(\pi/2\thinspace|\thinspace m) = K(m)$:
+
+$$
+\mathrm{PV}\thinspace\Pi(n\thinspace|\thinspace m) = K(m) - \Pi\left(\frac{m}{n}\thinspace\middle|\thinspace m\right), \qquad n > 1,\ 0 < m < 1 .
+$$
+
+For $n = 1.5$ and $m = 0.5$:
+
+$$
+K(0.5) - \Pi\left(\tfrac{1}{3}\thinspace\middle|\thinspace 0.5\right) = 1.85407467730137192 - 2.31079499075428182 = -0.45672031345290990 ,
+$$
+
+which is the real part of $\Pi(1.5\thinspace|\thinspace 0.5)$ in §1.
+
+This transformation is not used for the computation. Near $n = 1^{+}$, $p_1 \to 0$, and the logarithmic term cancels against the other terms. Near $n = m$, $N \to 1$. The incomplete case would still need the pole counting of §4, because the logarithm changes sign at every pole. For $m > n$, $N > 1$, so $\Pi(N)$ has a pole of its own.
+
+## 7. Regions of the real parameter space
 
 The Sokhotski–Plemelj term is needed exactly where `bf-rj` takes its CPV branch, that is, where $p = 1 - n\sin^2\theta < 0$ while $y = 1 - m\sin^2\theta \ge 0$. Everywhere else, the general duplication algorithm `bf-rj1` handles the continuation and already returns the $n - i0$ value.
 
@@ -200,13 +283,13 @@ Let $\theta_b = \arcsin(1/\sqrt{m})$ be the branch point of $\sqrt{1 - m\sin^2\t
 | $m = n$ | Pole and branch point coincide, giving $g^{-3/2}$, which is not integrable | None; only a Hadamard finite part exists |
 | $n\sin^2\varphi = 1$ | Endpoint on the pole, giving a logarithmic divergence | None |
 
-Here $\varphi_r$ is $\varphi$ reduced to $[-\pi/2, \pi/2]$, defined in §7.
+Here $\varphi_r$ is $\varphi$ reduced to $[-\pi/2, \pi/2]$, defined in §8.
 
 The cycles of $\pi$ need separate treatment. For $m \le 1$, the complete integral is evaluated through the CPV branch, so each cycle needs $2 \times (-i\sigma)$. For $m > 1$, $1 - m < 0$, so the complete integral goes through `bf-rj1` and already includes the term.
 
 These rules were found by comparing the uncorrected code with mpmath over a grid of $n$, $m$ and $\varphi$. The table follows the rule above.
 
-## 7. Implementation
+## 8. Implementation
 
 `bf-elliptic-pi` reduces $\varphi$ by multiples of $\pi$,
 
@@ -252,7 +335,7 @@ The `elliptic_pi` simplifier adds this correction in its real-float and real-big
                                                    (bigfloat:to m)))))
 ```
 
-## 8. Tests
+## 9. Tests
 
 New tests in `tests/rtest_elliptic.mac` check each case in both double float and bigfloat at `fpprec: 32`, against 50-digit references from mpmath's `ellippi`.
 
@@ -298,14 +381,15 @@ The worst relative errors were:
 | Bigfloat at `fpprec: 30` | $6 \times 10^{-27}$ | $5 \times 10^{-26}$ |
 | Double float | $8 \times 10^{-16}$ | $4 \times 10^{-15}$ |
 
-## 9. Known limitations
+## 10. Known limitations
 
 - **$m = 1$.** `bf-elliptic-pi` always evaluates the complete integral, which is infinite at $m = 1$, so even $\varphi < \pi/2$ fails with `0.0/0.0`. This also happens on master.
 - **Complex arguments.** The correction applies only to real $n$, $\varphi$ and $m$. Complex inputs go through `bf-rj1` unchanged. Continuity with the real-axis value from below is tested, but that is the only check of the complex path here.
 
-## 10. References
+## 11. References
 
 - B. C. Carlson, "Numerical computation of real or complex elliptic integrals", *Numerical Algorithms* 10 (1995) 13–26. [arXiv:math/9409227](https://arxiv.org/abs/math/9409227). Eq. (33) gives the Cauchy principal value of $R_J$ for $p < 0$.
-- *NIST Digital Library of Mathematical Functions*, [§19.20(iii)](https://dlmf.nist.gov/19.20.iii) for $R_J$ with $p < 0$ (19.20.14), and [§19.25](https://dlmf.nist.gov/19.25) for $\Pi$ in terms of Carlson integrals.
+- *NIST Digital Library of Mathematical Functions*, [§19.7(iii)](https://dlmf.nist.gov/19.7.iii) for the change of parameter of $\Pi$ used in §6, [§19.20(iii)](https://dlmf.nist.gov/19.20.iii) for $R_J$ with $p < 0$ (19.20.14), and [§19.25](https://dlmf.nist.gov/19.25) for $\Pi$ in terms of Carlson integrals. The §6 identity was checked numerically against mpmath; its equation number in §19.7(iii) has not been verified.
+- M. Abramowitz and I. A. Stegun, *Handbook of Mathematical Functions*, §17.7, for the same transformation in logarithmic form.
 - N. I. Muskhelishvili, *Singular Integral Equations*, and F. D. Gakhov, *Boundary Value Problems*. Both are standard treatments of the Sokhotski–Plemelj formulas. Section numbers have not been verified.
 - F. Johansson et al., mpmath, `ellippi`, used for the reference values.
