@@ -92,7 +92,7 @@ Times are the minimum of 7 runs, in each of two separate SBCL processes. "Origin
 | real $m = 0.999$, 200,000 `sn` calls | 0.45–0.54 s | 0.49–0.54 s | 0.55–0.57 s | 0.64–0.67 s |
 | $m = 0.5+0.5i$, 20,000 `sn` calls | 0.12–0.13 s | 0.94–0.98 s | 0.13–0.18 s | 0.95–1.04 s |
 
-The real-$m$ timings vary by 10–20% between runs.
+The real-$m$ timings vary by 10–20% between runs. In the real-$m$ rows $u$ is real too, so neither "$K(m)$ always" nor "with bound" computes $K(m)$: both return $n = 0$ from the first test, and their difference is noise. The bound matters only when $u$ or $m$ is complex, as in the last row.
 
 **Routing sn through duplication.** `ELLIPTIC-SN-CN-DN-DESCENDING` always calls the duplication function, so `ELLIPTIC-SN-DESCENDING` could too, and the halving test could move into the duplication function. But `DESCENDING-LANDEN-SN-CN-DN` does three divisions per Landen step instead of one, so every `sn` call would be about 25–35% slower for real $m$, even when nothing is halved. `ELLIPTIC-SN-DESCENDING` therefore calls `DESCENDING-LANDEN-SN` when $n = 0$.
 
