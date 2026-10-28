@@ -1,8 +1,8 @@
-# Jacobi sn, cn and dn for large arguments
+# Jacobi sn, cn and dn for Large Arguments
 
 This note compares the ways we tried to fix `jacobi_sn`, `jacobi_cn` and `jacobi_dn` for large arguments in `src/ellipt.lisp`. The problem was found while working on `elliptic_eu` (bug #5715). The conclusion is to halve the argument and use the duplication formulas, and only when the argument is large.
 
-## The problem
+## The Problem
 
 For double floats, sn, cn and dn give garbage or signal `FLOATING-POINT-OVERFLOW` when $u$ is large and either $u$ or $m$ is complex. Examples from before any fix:
 
@@ -18,7 +18,7 @@ It is not only complex $m$. Real $m$ with a large imaginary $u$ fails too, and s
 
 Bigfloats did not fail: `jacobi_sn(3000b0, 0.5b0+0.5b0*%i)` is correct at `fpprec:32`.
 
-## The cause
+## The Cause
 
 The descending Landen transformation divides the argument by $1+\sqrt{\mu}$ at each step and ends with $\sin v$ and $\cos v$, where
 
@@ -28,13 +28,13 @@ since $K(m) = \frac{\pi}{2}\prod(1+\sqrt{\mu_n})$. The next step squares $\sin v
 
 Bigfloats have no exponent limit, so they never overflow.
 
-## Argument reduction
+## Argument Reduction
 
 The first fix reduces $u$ by the periods before the Landen transformation.
 
-### Reducing always
+### Reducing Always
 
-Reduce $u$ to $w = u - j\cdot 2K(m) - k\cdot 2iK(1-m)$, with $j$ and $k$ the rounded lattice coordinates of $u$ (below, $K' = K(1-m)$), then fix the signs with (A&S 16.8.1, DLMF 22.4.iii)
+Reduce $u$ to $w = u - j\cdot 2K(m) - k\cdot 2iK(1-m)$, with $j$ and $k$ the rounded lattice coordinates of $u$ (below, $K' = K(1-m)$), then fix the signs with (A&S 16.8.1, [DLMF §22.4(iii)](https://dlmf.nist.gov/22.4.iii))
 
 | | shift by $2K(m)$ | shift by $2iK(1-m)$ |
 |---|---|---|
@@ -46,7 +46,7 @@ We used the $2K$, $2iK'$ lattice rather than the common periods $4K$, $4iK'$. Wi
 
 This fixed every failing case, with errors at the level the conditioning allows. Its drawback is that it also changes results for small arguments: seven existing `rtest_elliptic` tolerances had to be raised. For example, `jacobi_sn(20.0*%i, 0.75)` went from $3.9\times 10^{-15}$ to $4.8\times 10^{-15}$, and the `jacobi_am` bigfloat problems at `u = 1.5b0` went from $2.3\times 10^{-32}$ to $3.5\times 10^{-32}$. Subtracting rounded multiples of $2K$ and $2iK'$ adds error. It also always costs $K(m)$, $K(1-m)$ and a lattice solve.
 
-### Reducing only large arguments
+### Reducing Only Large Arguments
 
 A sweep of 12 values of $m$ (complex, real $m > 1$, real $m < 0$, near 0, near 1), with $u$ real, imaginary and diagonal and $|u|$ from 10 to 3000, compared the unreduced code with the reduced code against mpmath:
 
@@ -59,9 +59,9 @@ $$\left|\mathrm{Im}\frac{\pi u}{2K(m)}\right| > \frac{1}{4}\log(\text{most-posit
 
 half the overflow point, which keeps $s^2 \le e^{354}$. Below that, `u` is used unchanged. With this, all existing `rtest_elliptic` tests pass with their original tolerances. $K(1-m)$ and the lattice solve are computed only when reducing.
 
-## Duplication formula
+## Duplication Formula
 
-Instead of subtracting periods, halve $u$ the fewest times $n$ that bring $|\mathrm{Im}\thinspace v|$ under the same threshold, evaluate at $u/2^n$, and apply the duplication formulas $n$ times. They follow from DLMF 22.8.1 to 22.8.3 with $v = u$:
+Instead of subtracting periods, halve $u$ the fewest times $n$ that bring $|\mathrm{Im}\thinspace v|$ under the same threshold, evaluate at $u/2^n$, and apply the duplication formulas $n$ times. They follow from [DLMF 22.8.1](https://dlmf.nist.gov/22.8.E1) to [22.8.3](https://dlmf.nist.gov/22.8.E3) with $v = u$:
 
 $$\mathrm{sn}(2u|m) = \frac{2scd}{1-ms^4}, \qquad \mathrm{cn}(2u|m) = \frac{c^2-s^2d^2}{1-ms^4}, \qquad \mathrm{dn}(2u|m) = \frac{d^2-ms^2c^2}{1-ms^4},$$
 
@@ -89,7 +89,7 @@ At `fpprec:32`, a sweep of 9 values of $m$ with $|u|$ up to $10^5$ showed the un
 
 So bigfloats are never reduced, and likewise never halved with the duplication formula. The test is `CL:NUMBERP`, because `NUMBERP` is shadowed in the `bigfloat` package and true for bigfloats there.
 
-## Code structure
+## Code Structure
 
 The fix lives inside `ELLIPTIC-SN-DESCENDING` and `ELLIPTIC-SN-CN-DN-DESCENDING`, so `sn`, `cn`, `dn` and `elliptic-eu` call them unchanged:
 
@@ -106,4 +106,5 @@ All `rtest_elliptic` tests pass, and the full suite with share tests has only th
 
 ## References
 
-- DLMF §22.8, addition theorems: <https://dlmf.nist.gov/22.8>
+- [DLMF §22.4(iii)](https://dlmf.nist.gov/22.4.iii), translation by half or quarter periods
+- [DLMF §22.8](https://dlmf.nist.gov/22.8), addition theorems
