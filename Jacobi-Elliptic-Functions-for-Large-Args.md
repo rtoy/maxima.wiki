@@ -76,9 +76,43 @@ A rounding error at doubling step $k$ grows by $2^{n-k}$, so the total is about 
 
 Each method is occasionally up to about 25 times worse than the other on individual cases, but both stay within the conditioning. On the fixed sweep the worst cases were 139 for doubling and 243 for reduction. For the six double-float regression cases, doubling was more accurate on five; the exception is $u = 700i$, $m = 0.5$, at about $1.6\thinspace\varepsilon|u|$.
 
-Compared with reduction, doubling needs no $K(1-m)$, no lattice solve and no sign corrections. Halving by $2^n$ is exact, and $n$ is small: about 10 for $|u| = 10^5$. It still needs $K(m)$ to choose $n$; a test on $|u|$ alone does not work, because the scale factor depends on $m$. And when `ELLIPTIC-SN-DESCENDING` has to double, it must compute cn and dn as well as sn.
+Compared with reduction, doubling needs no $K(1-m)$, no lattice solve and no sign corrections. Halving by $2^n$ is exact, and $n$ is small: about 10 for $|u| = 10^5$. It still needs $K(m)$ to choose $n$, because the scale factor depends on $m$, but only for large arguments (see [Avoiding the Cost of K(m)](#avoiding-the-cost-of-km)). And when `ELLIPTIC-SN-DESCENDING` has to double, it must compute cn and dn as well as sn.
 
 One risk that reduction does not have: if an intermediate $2^k u_0$ lands very close to a pole, $1-ms^4$ cancels and $s^4$ can overflow. With doubles that needs $|s| \gtrsim 10^{77}$, which none of the cases came close to. An intermediate exactly on a pole would divide by zero.
+
+## Cost
+
+### Timing
+
+Times are the minimum of 7 runs, in each of two separate SBCL processes. "Original" is `master` before the change; "with bound" is the final version, described in the next section.
+
+| | original | doubling, $K(m)$ always | doubling, with bound | sn always via duplication |
+|---|---|---|---|---|
+| real $m = 0.7$, 200,000 `sn` calls | 0.33–0.36 s | 0.34–0.37 s | 0.36–0.42 s | 0.44–0.46 s |
+| real $m = 0.999$, 200,000 `sn` calls | 0.45–0.54 s | 0.49–0.54 s | 0.55–0.57 s | 0.64–0.67 s |
+| $m = 0.5+0.5i$, 20,000 `sn` calls | 0.12–0.13 s | 0.94–0.98 s | 0.13–0.18 s | 0.95–1.04 s |
+
+The real-$m$ timings vary by 10–20% between runs.
+
+**Routing sn through duplication.** `ELLIPTIC-SN-CN-DN-DESCENDING` always calls the duplication function, so `ELLIPTIC-SN-DESCENDING` could too, and the halving test could move into the duplication function. But `DESCENDING-LANDEN-SN-CN-DN` does three divisions per Landen step instead of one, so every `sn` call would be about 25–35% slower for real $m$, even when nothing is halved. `ELLIPTIC-SN-DESCENDING` therefore calls `DESCENDING-LANDEN-SN` when $n = 0$.
+
+**Computing K(m) on every call.** The first version of `JACOBI-ARG-HALVINGS` computed $K(m)$ on every call with complex $u$ or $m$. For complex $m$, `bf-elliptic-k` costs about 40 µs, about 0.8 s per 20,000 calls on its own, so `sn` became about 7 times slower than before, even for small arguments that are never halved.
+
+### Avoiding the Cost of K(m)
+
+$K(m) = \pi/(2\thinspace\mathrm{AGM}(1, \sqrt{1-m}))$, and each step of the AGM produces an arithmetic and a geometric mean, neither larger in modulus than the larger of its two arguments. So
+
+$$|\mathrm{AGM}(1,\sqrt{1-m})| \le \max\left(1, \sqrt{|1-m|}\right),$$
+
+and therefore
+
+$$|\mathrm{Im}\thinspace v| = \left|\mathrm{Im}\frac{\pi u}{2K(m)}\right| \le |u| \thinspace |\mathrm{AGM}(1,\sqrt{1-m})| \le |u| \max\left(1, \sqrt{|1-m|}\right).$$
+
+`JACOBI-ARG-HALVINGS` first checks this bound against the limit, and computes $K(m)$ only when the bound exceeds it. The bound costs a `sqrt` and two `abs`.
+
+The bound only needs to be cheap and never too small. Checked against the exact value for 4,000 random $m$ with $|m|$ from $10^{-3}$ to $10^4$ in all directions, the ratio of exact value to bound was at most 0.99975, so the bound never skips a needed halving. The median ratio was 0.36 and the 10th percentile 0.08. So for some $u$ near the limit $K(m)$ is computed unnecessarily, but no result changes: the fixed and random sweeps give results identical to computing $K(m)$ every time.
+
+With the bound, complex $m$ is back to within about 10–50% of the original time.
 
 ## Bigfloats
 
@@ -94,13 +128,13 @@ So bigfloats are never reduced, and likewise never halved with the duplication f
 The fix lives inside `ELLIPTIC-SN-DESCENDING` and `ELLIPTIC-SN-CN-DN-DESCENDING`, so `sn`, `cn`, `dn` and `elliptic-eu` call them unchanged:
 
 - The recursive Landen functions are renamed `DESCENDING-LANDEN-SN` and `DESCENDING-LANDEN-SN-CN-DN`, changing only the `defun` lines and the recursive calls. Keeping them as global functions rather than local `labels` functions avoids reindenting their bodies.
-- `JACOBI-ARG-HALVINGS` returns $n$: 0 for bigfloats, for real $u$ with real $m$, and below the threshold.
-- `DESCENDING-LANDEN-SN-CN-DN-DOUBLED` evaluates at $u/2^n$ and doubles $n$ times.
-- `ELLIPTIC-SN-DESCENDING` uses `DESCENDING-LANDEN-SN` alone when $n = 0$.
+- `JACOBI-ARG-HALVINGS` returns $n$: 0 for bigfloats, for real $u$ with real $m$, and when the cheap bound is below the threshold. Otherwise it computes $K(m)$ and the exact $n$.
+- `DESCENDING-LANDEN-DUPLICATION` evaluates at $u/2^n$, using `SCALE-FLOAT` on the real and imaginary parts, and doubles $n$ times. A real $u$ is scaled as a real number. CL's `complex` returns a complex float such as `#C(0.5d0 0.0d0)` even when the imaginary part is zero, so scaling every $u$ as complex would make real results complex and run the real path in complex arithmetic.
+- `ELLIPTIC-SN-DESCENDING` uses `DESCENDING-LANDEN-SN` alone when $n = 0$, for the speed reason in [Timing](#timing).
 
 ## Conclusion
 
-Use halving and doubling, only when $|\mathrm{Im}(\pi u/(2K(m)))|$ exceeds the threshold, and never for bigfloats. It is as accurate as period reduction, needs less code, leaves every small-argument result unchanged, and needs only $K(m)$.
+Use halving and doubling, only when $|\mathrm{Im}(\pi u/(2K(m)))|$ exceeds the threshold, and never for bigfloats. It is as accurate as period reduction, needs less code, and leaves every small-argument result unchanged. It needs only $K(m)$, and the cheap bound means that is computed only for large arguments, so small arguments cost about what they did before.
 
 All `rtest_elliptic` tests pass, and the full suite with share tests has only the unrelated `rtestprintf` problem 38 failure, which also fails without the change. The new tolerances were set from SBCL and still need checking on CMUCL.
 
