@@ -1,6 +1,7 @@
 # Computing elliptic_eu(u, m) for complex m
 
-This note explains the complex-$m$ case of `elliptic-eu` in `src/ellipt.lisp`
+This note explains the case of complex $m$ in `elliptic-eu` in
+`src/ellipt.lisp`
 (branch `bug-5715-elliptic-eu-inaccurate`).  It computes
 
 ```math
@@ -100,8 +101,9 @@ The error without the reduction is about $8\times10^{-4}$ relative; with it,
 about $2\times10^{-16}$.  Along the real axis the unreduced code is accurate up
 to about $u = 2000$ and wrong from about $2500$.  With a large imaginary part
 it fails sooner; $u = 700i$ overflows.  Bigfloats do not have this problem
-because of their exponent range.  Fixing large arguments in `jacobi_sn` and
-friends is a separate task.
+because of their exponent range.  Large arguments in `jacobi_sn` and friends
+are being fixed separately (bug 5726); see section 5 for why
+`elliptic-eu` keeps the reduction anyway.
 
 ## 3. Carlson's idea
 
@@ -239,7 +241,7 @@ to within a factor of a few.)
 ### $E(\mathrm{am}(u \mid m) \mid m)$
 
 For real $u$ and $0 \le m < 1$, $E(u \mid m) = E(\mathrm{am}(u \mid m) \mid m)$,
-and the real-$m$ code uses this on its reduced argument.  For complex $u$ or
+and the code for real $m$ uses this on its reduced argument.  For complex $u$ or
 $m$ it does not hold globally, even with a correct $\mathrm{am}$: $\mathrm{am}$
 follows Mathematica's branch cuts and jumps by $\pm\pi$ across them, and
 $E(\phi + \pi \mid m) = E(\phi \mid m) + 2E(m)$, so
@@ -251,15 +253,124 @@ avoid section 4.
 
 ### Lawden's formula
 
-The real-$m$ clause for complex $u$ uses Lawden's formula, the addition
+The clause for real $m$ and complex $u$ uses Lawden's formula, the addition
 theorem with $\mathrm{sn}(iv \mid m) = i\thinspace\mathrm{sc}(v \mid 1-m)$ and
 Jacobi's imaginary transformation of $E$.  It holds for complex $m$ too
 (checked against quadrature to 25 digits), but it reduces complex $u$ to
 $E(\mathrm{Re}\thinspace u \mid m)$ and $E(\mathrm{Im}\thinspace u \mid 1-m)$.
 For complex $m$ those still need a method for real $u$ and complex $m$, which
-the real-$m$ code cannot provide: there is no real period to reduce by, and
-`(> m 1)` and `(< m1 1)` have no method for complex numbers.  The complex-$m$
-clause handles real and complex $u$ directly.
+the code for real $m$ cannot provide: there is no real period to reduce by, and
+`(> m 1)` and `(< m1 1)` have no method for complex numbers.  The clause for
+complex $m$ handles real and complex $u$ directly.
+
+### Duplication instead of the reduction
+
+The branch `bug-5726-jacobi-elliptic-reduce-by-duplication` makes
+$\mathrm{sn}$, $\mathrm{cn}$ and $\mathrm{dn}$ accurate for large arguments.
+It halves $u$, applies the descending Landen transformation, and doubles the
+result back up with
+
+```math
+\mathrm{sn}(2v) = \frac{2scd}{1 - ms^4}, \qquad
+\mathrm{cn}(2v) = \frac{c^2 - s^2d^2}{1 - ms^4}, \qquad
+\mathrm{dn}(2v) = \frac{d^2 - ms^2c^2}{1 - ms^4},
+```
+
+where $s$, $c$, $d$ are taken at $v$.  After each step it restores
+$s^2 + c^2 = 1$ and $ms^2 + d^2 = 1$.  For $\mathrm{Re}\thinspace m > 1/2$ it
+uses Jacobi's imaginary transformation to work with $1 - m$ instead.
+
+$E(u \mid m)$ could be computed the same way, without lattice coordinates or
+the correction of section 4.  The addition formula
+$E(a + b) = E(a) + E(b) - m\thinspace\mathrm{sn}(a)\thinspace\mathrm{sn}(b)\thinspace\mathrm{sn}(a + b)$
+with $a = b = v$ gives
+
+```math
+E(2v \mid m) = 2E(v \mid m) - m\thinspace\mathrm{sn}^2(v \mid m)\thinspace\mathrm{sn}(2v \mid m).
+```
+
+The method:
+
+1. Halve $u$ to $v = u/2^n$ with $|v| \le \min(|K(m)|, |K(1-m)|)/2$.  This is
+   exact in binary floating point.
+2. Compute $E(v \mid m)$ by Carlson's forms (section 3).  For $v$ this small,
+   $w' = v$ (exactly so in 2000 random trials), so section 4 is not needed.
+3. Double $n$ times, carrying $E$ along with $s$, $c$ and $d$.
+
+This was tested in double precision against 40-digit references.  The tests
+used a Python model of the doubling loop as of commit d97d3e8430 (with
+$\mathrm{dn}$ corrected only when $|d| \ge 10^{-3}$), before the imaginary
+transformation was added.
+
+**Accuracy.**  Without the correction to $s^2 + c^2 = 1$ the doubling is
+unstable, and $E$ loses accuracy with it.  With the correction, $E$ is about as
+accurate as with the reduction:
+
+| $u$ | $m$ | doublings | doubling only | with correction |
+|---|---|---|---|---|
+| $10^8$ | $0.5 + 0.5i$ | 27 | $1.1\times10^{-12}$ | $3.5\times10^{-16}$ |
+| $10^6$ | $0.9 + 0.001i$ | 21 | $1.3\times10^{-5}$ | $5.5\times10^{-17}$ |
+| $10^8$ | $0.99 + 0.0001i$ | 27 | $1.7\times10^{-4}$ | $2.4\times10^{-15}$ |
+| $10^6$ | $0.999 + 0.001i$ | 21 | $5.2\times10^{-3}$ | $6.7\times10^{-15}$ |
+| $400 + 300i$ | $0.5 + 0.5i$ | 10 | $5.2\times10^{-14}$ | $1.4\times10^{-15}$ |
+
+Errors are relative.  Calling $\mathrm{sn}$ separately at each $u/2^k$
+instead gives $10^{-15}$ to $10^{-14}$, at the cost of $n + 1$ calls.
+
+Only a correctly rounded $\mathrm{sn}$ would give a clear gain, since the
+halving is exact.  With correctly rounded $\mathrm{sn}$ values the errors
+were about $10^{-16}$.  But the $\mathrm{sn}$ on branch 5726 is accurate to
+its conditioning, $\varepsilon\thinspace|u\thinspace\mathrm{sn}'(u)|$, not
+correctly rounded.  Both methods then give $O(\varepsilon)$ relative error,
+because $E(u \mid m)$ grows like $u$ (section 6).
+
+**Poles on the path.**  $E(z \mid m)$ has simple poles where $\mathrm{sn}$
+does.  If some $u/2^k$ is within $\delta$ of a pole, $E(v)$ is about
+$1/\delta$, while $E(2v)$ is finite.  The doubling step then subtracts two
+terms of size $1/\delta$ and loses about $\varepsilon/\delta$, even though
+$u$ itself is far from any pole.  Here $u = 2(p + \delta(1 + i))$, where
+$p = iK(1-m)$ is a pole:
+
+| $m$ | $\delta$ | relative error |
+|---|---|---|
+| $0.5 + 0.5i$ | $10^{-3}$ | $2.5\times10^{-13}$ |
+| $0.5 + 0.5i$ | $10^{-5}$ | $9.4\times10^{-12}$ |
+| $0.5 + 0.5i$ | $10^{-7}$ | $1.0\times10^{-9}$ |
+| $0.3$ (complex $u$) | $10^{-7}$ | $1.7\times10^{-9}$ |
+
+$\mathrm{sn}$, $\mathrm{cn}$ and $\mathrm{dn}$ themselves are not affected.
+Near a pole, $s$, $c$ and $d$ are all of order $1/\delta$, and one term
+dominates in each numerator and denominator of the doubling formulas, so
+nothing cancels.  On branch 5726 (commit 7e9ee0e73), with an intermediate
+point near a pole, the error stays within about 13 times
+$\varepsilon\thinspace|u\thinspace\mathrm{sn}'(u)|$.
+
+Avoiding the loss would take a quantity with no pole there, such as
+$E(v) + \mathrm{cn}(v)\thinspace\mathrm{dn}(v)/\mathrm{sn}(v)$, which has no
+pole at $iK(1-m)$.  Or it would take a fallback to the reduction.
+
+**Other costs.**  For $\mathrm{Re}\thinspace m > 1/2$, $E$ would have to go
+through the imaginary transformation too.  That transformation adds a term
+$\mathrm{sn}\thinspace\mathrm{dn}/\mathrm{cn}$ at parameter $1 - m$, which
+brings more places where large terms cancel.  The base radius still needs
+$K(1-m)$.  And $E$ would depend on the internals of the $\mathrm{sn}$ loop,
+through a variant of `descending-landen-duplication` that also returns $E$.
+
+**Conclusion.**  The reduction is kept:
+
+* **Accuracy:** duplication is at most a few times more accurate, which does
+  not matter for $O(\varepsilon)$ relative error.
+* **Behavior:** the reduction's error follows the conditioning of
+  $E(u \mid m)$ everywhere tested.  Duplication has an extra loss near poles
+  on the halving path.
+* **Code:** removing that loss and handling $\mathrm{Re}\thinspace m > 1/2$
+  takes about as much code as the lattice coordinates and section 4 do.
+* **Coupling:** the reduction calls $\mathrm{sn}$ only at small arguments, so
+  it does not depend on the large-argument code of bug 5726.
+
+Duplication with exact halving would be the way to a correctly rounded
+$E(u \mid m)$, if that is ever wanted.  It would also need a correctly
+rounded $\mathrm{sn}$.
 
 ## 6. Round-off
 
@@ -325,9 +436,9 @@ Doing better for exact $u$ would need the reduction in extra precision.
   $3 + 10^{-3}i$ and $-2 - 10^{-3}i$.
 * Accuracy for large $\lvert m\rvert$ is limited by $\mathrm{sn}$, $\mathrm{cn}$,
   $\mathrm{dn}$.
-* `jacobi_sn`, `jacobi_cn` and `jacobi_dn` themselves are still wrong for
-  floats with complex $m$ and large arguments (section 2).  That is a separate
-  task.
+* On master, `jacobi_sn`, `jacobi_cn` and `jacobi_dn` themselves are still
+  wrong for floats with complex $m$ and large arguments (section 2).  Branch
+  `bug-5726-jacobi-elliptic-reduce-by-duplication` fixes that.
 
 ## References
 
