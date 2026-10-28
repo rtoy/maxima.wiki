@@ -1,6 +1,6 @@
 # Jacobi sn, cn and dn for Large Arguments
 
-This note compares the ways we tried to fix `jacobi_sn`, `jacobi_cn` and `jacobi_dn` for large arguments in `src/ellipt.lisp`. The problem was found while working on `elliptic_eu` (bug #5715). The conclusion is to halve the argument and use the duplication formulas, and only when the argument is large.
+This note compares the ways we tried to fix `jacobi_sn`, `jacobi_cn` and `jacobi_dn` for large arguments in `src/ellipt.lisp`. The problem was found while working on `elliptic_eu` (bug #5715). The conclusion is to halve the argument and use the duplication formulas, only when the argument is large, with a correction after each doubling and, when $\mathrm{Re}\thinspace m > 1/2$, a change of modulus to $1-m$.
 
 ## The Problem
 
@@ -130,7 +130,52 @@ Rewriting the normalization as $s/\sqrt{s^2+c^2} = 1/\sqrt{1+(c/s)^2}$ avoids ov
 
 For small $|m|$, $1-ms^4$ is small at $|s| \approx |m|^{-1/4}$, which is above 2 when $|m| < 1/16$, so the guard skips the projection there. This did not matter in tests: for 15 values of $m$ with $|m|$ from 0.05 to $10^{-6}$ and large $u$, plain and guarded doubling were both within 1.6 times $\varepsilon$ times the condition number.
 
-The Newton step divides by $d$. An intermediate exactly at a zero of dn would divide by zero, but none of the cases came close.
+#### Not Near a Zero of dn
+
+The Newton step for $d$ has the same problem near a zero of dn, at $K + iK'$ plus periods. There $ms^2 \approx 1$, so $ms^2+d^2-1$ has an absolute error of about $\varepsilon$, and dividing it by $2d$ replaces $d$ with noise. The next doubling multiplies that noise into $s$. A doubling of a point near a zero of dn lands near a zero of sn, so the final result is somewhat ill-conditioned, but the error was far beyond that.
+
+This can happen through the ordinary `jacobi_sn` path: $u$ only needs to be $2^p$ times a point near a zero of dn far enough out that halving reaches it. For 312 such cases (6 values of $m$, zeros of dn up to about $300K'$ out, offsets $10^{-6}$ to $10^{-12}$), errors in units of $\varepsilon$ times $\max(|u|, \text{condition number})$ were:
+
+| correction of $d$ | median | 90th percentile | max |
+|---|---|---|---|
+| always (when $\lvert s\rvert \le 2$) | 8,500 | $4.6\times 10^{9}$ | $1.8\times 10^{11}$ |
+| only when $\lvert d\rvert \ge 10^{-3}$ | 0.68 | 1.35 | 1.76 |
+| never | 0.67 | 1.38 | 1.71 |
+| plain doubling (no projection at all) | 0.67 | 1.32 | 2.28 |
+
+Never correcting $d$ is not an option: for $m$ near 1 the worst error then rises from 2.9 to $1.2\times 10^{8}$. So $d$ is corrected only when $|d| \ge 10^{-3}$. Any threshold from $10^{-5}$ to $10^{-3}$ fixed the dn-zero cases; $10^{-6}$ did not (worst case about 4,000). With the $10^{-3}$ guard every other sweep gave results identical to correcting $d$ always.
+
+The problem was found while working on `elliptic_eu`, which called `DESCENDING-LANDEN-DUPLICATION` with its own $n$ at $u = 2(z_0+10^{-9})$, $z_0 = K+iK'$, $m = 0.5+0.5i$. With $n = 2$ the result was $-7.8\times 10^{-7}-5.6\times 10^{-7}i$ instead of $-2\times 10^{-9}$.
+
+### Change of Modulus
+
+For $m$ very close to 1, the projection is not enough. With $|1-m|$ from $10^{-5}$ to $10^{-10}$ (125 cases), the doubling with projection had a 90th percentile of $4\times 10^{3}$ and a worst case of $7.8\times 10^{6}$, in units of $\varepsilon$ times $\max(|u|, \text{condition number})$.
+
+Jacobi's imaginary transformation (A&S 16.20.1 to 16.20.3, [DLMF Table 22.6.1](https://dlmf.nist.gov/22.6.T1)) changes the parameter to $1-m$:
+
+$$\mathrm{sn}(u|m) = -i\thinspace\mathrm{sc}(iu|1-m), \qquad \mathrm{cn}(u|m) = \mathrm{nc}(iu|1-m), \qquad \mathrm{dn}(u|m) = \mathrm{dc}(iu|1-m).$$
+
+It is an identity for all complex $m$. Computing $1-m$ is exact for $m$ in $[1/2, 2]$. The other changes of modulus do not help here: $1/m$ is also near 1, and $m/(m-1)$ is huge.
+
+The instability is not confined to $m$ near 1. Mapping plain doubling over a grid of complex $m$ with $|u|$ up to $10^7$ in four directions, it was unstable roughly where $3/4 \le \mathrm{Re}\thinspace m \le 9/4$ and $|\mathrm{Im}\thinspace m| \le 1$, and stable everywhere with $\mathrm{Re}\thinspace m \le 1/2$. Since $m \mapsto 1-m$ maps $\mathrm{Re}\thinspace m > 1/2$ to $\mathrm{Re} < 1/2$, the transformation is used when $u$ needs halving and $\mathrm{Re}\thinspace m > 1/2$. A cutoff on $|1-m|$ does not work: plain doubling is still unstable at $|1-m| = 0.5$, and if $m$ is moderately close to 1 without being small, $1-m$ can be moderately close to 1 too.
+
+Worst errors, in units of $\varepsilon$ times $\max(|u|, \text{condition number})$:
+
+| sweep | projection | transformation alone | transformation and projection |
+|---|---|---|---|
+| $\lvert 1-m\rvert$ from $10^{-5}$ to $10^{-10}$ | $7.8\times 10^{6}$ | 2.25 | 2.25 |
+| $m$ near 1, $\lvert 1-m\rvert \ge 10^{-4}$ | 2.89 | 2.78 | 2.78 |
+| grid of complex $m$ | 2.78 | 3.19 | 2.78 |
+| $\lvert 1-m\rvert$ from 0.5 to 100 | 6.17 | 19.4 | 4.58 |
+| near poles of sn | 2.32 | 2.15 | 2.15 |
+| near zeros of dn | 1.76 | 1.46 | 1.46 |
+| random sweep (units of $\varepsilon\lvert u\rvert$) | 59.6 | 59.6 | 59.6 |
+
+The projection columns use the $|d| \ge 10^{-3}$ guard. The combination is best or equal everywhere. The projection is still needed with the transformation: without it the worst case is 19.4, at $m = 0.65-0.36i$ and $u = 10^8$, just past the switch, where the transformed $1-m = 0.35+0.36i$ is still close enough to the unstable region to lose some accuracy.
+
+Some individual results get slightly worse. For example, `jacobi_cn(1e6*%i, 0.99+0.01*%i)` goes from $3.7\times 10^{-11}$ to $9.6\times 10^{-11}$, still under $\varepsilon|u| = 2.2\times 10^{-10}$. Over the sweep of $m$ near 1 the transformation is better on average: the median falls from 0.82 to 0.55.
+
+Dividing by the transformed cn is safe. Its zeros are the poles of sn$(u|m)$, where the result is ill-conditioned anyway, and the near-pole sweep above shows no loss.
 
 ## Cost
 
@@ -182,16 +227,19 @@ The fix lives inside `ELLIPTIC-SN-DESCENDING` and `ELLIPTIC-SN-CN-DN-DESCENDING`
 - The recursive Landen functions are renamed `DESCENDING-LANDEN-SN` and `DESCENDING-LANDEN-SN-CN-DN`, changing only the `defun` lines and the recursive calls. Keeping them as global functions rather than local `labels` functions avoids reindenting their bodies.
 - `JACOBI-ARG-HALVINGS` returns $n$: 0 for bigfloats, for real $u$ with real $m$, and when the cheap bound is below the threshold. Otherwise it computes $K(m)$ and the exact $n$.
 - `DESCENDING-LANDEN-DUPLICATION` evaluates at $u/2^n$, using `SCALE-FLOAT` on the real and imaginary parts, and doubles $n$ times, projecting back onto the curve after each step when $|s| \le 2$. A real $u$ is scaled as a real number. CL's `complex` returns a complex float such as `#C(0.5d0 0.0d0)` even when the imaginary part is zero, so scaling every $u$ as complex would make real results complex and run the real path in complex arithmetic.
-- `ELLIPTIC-SN-DESCENDING` uses `DESCENDING-LANDEN-SN` alone when $n = 0$, for the speed reason in [Timing](#timing).
+- `DESCENDING-LANDEN-DUPLICATION` corrects $d$ only when $|d| \ge 10^{-3}$.
+- `ELLIPTIC-SN-CN-DN-DESCENDING` uses the imaginary transformation when $n > 0$ and $\mathrm{Re}\thinspace m > 1/2$. It computes $(s, c, d)$ at $(iu, 1-m)$, with its own halving count, and returns $(-is/c, 1/c, d/c)$.
+- `ELLIPTIC-SN-DESCENDING` uses `DESCENDING-LANDEN-SN` alone when $n = 0$, for the speed reason in [Timing](#timing). Otherwise it calls `ELLIPTIC-SN-CN-DN-DESCENDING`, so that the transformation is used for sn too. That computes $K(m)$ a second time, but only for large arguments.
 
 ## Conclusion
 
-Use halving and doubling only when $|\mathrm{Im}(\pi u/(2K(m)))|$ exceeds the threshold, never for bigfloats, and with a projection back onto the curve after each doubling when $|s| \le 2$. With the projection it is as accurate as period reduction, including for $m$ near 1. It needs less code and leaves every small-argument result unchanged. It needs only $K(m)$, and the cheap bound means that is computed only for large arguments, so small arguments cost about what they did before.
+Use halving and doubling only when $|\mathrm{Im}(\pi u/(2K(m)))|$ exceeds the threshold, and never for bigfloats. After each doubling, project $s$ and $c$ back onto the curve when $|s| \le 2$, and $d$ when also $|d| \ge 10^{-3}$. When $\mathrm{Re}\thinspace m > 1/2$, use Jacobi's imaginary transformation to the parameter $1-m$. With these it is as accurate as period reduction, including for $m$ very close to 1. It needs less code and leaves every small-argument result unchanged. It needs only $K(m)$, and the cheap bound means that is computed only for large arguments, so small arguments cost about what they did before.
 
 All `rtest_elliptic` tests pass, and the full suite with share tests has only the unrelated `rtestprintf` problem 38 failure, which also fails without the change. The new tolerances were set from SBCL and still need checking on CMUCL.
 
 ## References
 
 - [DLMF §22.4(iii)](https://dlmf.nist.gov/22.4.iii), translation by half or quarter periods
+- [DLMF §22.6(iv)](https://dlmf.nist.gov/22.6.iv), Jacobi's imaginary transformation
 - [DLMF §22.8](https://dlmf.nist.gov/22.8), addition theorems
 - T. Fukushima, "Precise and fast computation of Jacobian elliptic functions by conditional duplication", *Numer. Math.* 123 (2013), 585–605.
