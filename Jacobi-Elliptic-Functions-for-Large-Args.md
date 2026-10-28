@@ -67,18 +67,70 @@ $$\mathrm{sn}(2u|m) = \frac{2scd}{1-ms^4}, \qquad \mathrm{cn}(2u|m) = \frac{c^2-
 
 where $s = \mathrm{sn}(u|m)$, $c = \mathrm{cn}(u|m)$ and $d = \mathrm{dn}(u|m)$.
 
-A rounding error at doubling step $k$ grows by $2^{n-k}$, so the total is about $\varepsilon 2^n|u_0| = \varepsilon|u|$, the same as the problem's own conditioning. On 381 random cases above the threshold ($m$ in $[-4,4]^2$, $|u|$ from 300 to $10^5$ in random directions), errors in units of $\varepsilon|u|$ were:
+A rounding error at doubling step $k$ that moves the point along the curve grows by $2^{n-k}$, so the total is about $\varepsilon 2^n|u_0| = \varepsilon|u|$, the same as the problem's own conditioning. Errors that move $(s, c, d)$ off the curve can grow much faster; see [Keeping the Doubling Stable](#keeping-the-doubling-stable). On 381 random cases above the threshold ($m$ in $[-4,4]^2$, $|u|$ from 300 to $10^5$ in random directions), errors in units of $\varepsilon|u|$ were:
 
 | | median | 90th percentile | max |
 |---|---|---|---|
 | period reduction | 2.75 | 8.1 | 183 |
 | halving and doubling | 2.13 | 6.7 | 60 |
+| halving and doubling, with projection | 2.07 | 6.6 | 60 |
 
 Each method is occasionally up to about 25 times worse than the other on individual cases, but both stay within the conditioning. On the fixed sweep the worst cases were 139 for doubling and 243 for reduction. For the six double-float regression cases, doubling was more accurate on five; the exception is $u = 700i$, $m = 0.5$, at about $1.6\thinspace\varepsilon|u|$.
 
 Compared with reduction, doubling needs no $K(1-m)$, no lattice solve and no sign corrections. Halving by $2^n$ is exact, and $n$ is small: about 10 for $|u| = 10^5$. It still needs $K(m)$ to choose $n$, because the scale factor depends on $m$, but only for large arguments (see [Avoiding the Cost of K(m)](#avoiding-the-cost-of-km)). And when `ELLIPTIC-SN-DESCENDING` has to double, it must compute cn and dn as well as sn.
 
 One risk that reduction does not have: if an intermediate $2^k u_0$ lands very close to a pole, $1-ms^4$ cancels and $s^4$ can overflow. With doubles that needs $|s| \gtrsim 10^{77}$, which none of the cases came close to. An intermediate exactly on a pole would divide by zero.
+
+### Keeping the Doubling Stable
+
+The random sweep above rarely had $m$ near 1 with large $u$, and that is where plain doubling fails. For example, `jacobi_sn(1e8, 0.99+0.0001*%i)` gave $-1.0158+0.0763i$; the correct value is $-0.99036+0.04309i$.
+
+Here $n = 9$, and the Landen evaluation at $u/2^9$ is accurate to $1.5\times 10^{-10}$, consistent with its conditioning. The doubling steps are what fail. From the fourth step on, the error grows about 100 times per step, and the identities $s^2+c^2 = 1$ and $ms^2+d^2 = 1$ drift by the same amount:
+
+| step | relative error of sn | $\lvert s^2+c^2-1\rvert$ | $\lvert 1-ms^4\rvert$ (exact) |
+|---|---|---|---|
+| 0 | $1.5\times 10^{-10}$ | $4.2\times 10^{-15}$ | 0.92 |
+| 3 | $2.3\times 10^{-11}$ | $6.5\times 10^{-12}$ | 0.053 |
+| 5 | $1.4\times 10^{-8}$ | $2.7\times 10^{-8}$ | 0.040 |
+| 7 | $4.4\times 10^{-5}$ | $8.9\times 10^{-5}$ | 0.011 |
+| 9 | $4.2\times 10^{-2}$ | $8.5\times 10^{-2}$ | 0.18 |
+
+For $m$ near 1, sn stays close to $\pm 1$ for most of a period, so the denominator $1-ms^4$ is small at most steps. An error that moves $(s, c, d)$ off the curve is then multiplied by roughly $1/\lvert 1-ms^4\rvert$ per step, instead of 2. Fukushima (2013) reports the same instability for duplication of cn when $m$ is near 1.
+
+The fix is to project back onto the curve after each step: divide $s$ and $c$ by $\sqrt{s^2+c^2}$, which restores $s^2+c^2 = 1$, and correct $d$ by one Newton step for $ms^2+d^2 = 1$:
+
+$$d \leftarrow d - \frac{ms^2+d^2-1}{2d}.$$
+
+Errors along the curve are unaffected and still grow by about 2 per step. For 28 values of $m$ with $\lvert 1-m\rvert$ from 0.3 to $10^{-4}$ in four directions, maximum errors over all $m$, in units of $\varepsilon|u|$:
+
+| $u$ | plain doubling | period reduction | doubling with projection |
+|---|---|---|---|
+| $10^3$ | 4.2 | 5.4 | 4.2 |
+| $10^4$ | 290 | 4.8 | 4.8 |
+| $10^5$ | $4.9\times 10^{10}$ | 8.5 | 3.8 |
+| $10^6$ | $4.6\times 10^{9}$ | 3.8 | 3.8 |
+| $10^8$ | $4.6\times 10^{7}$ | 3.3 | 6.9 |
+
+Projection does not hurt on the random sweep: it is equal to or slightly better than plain doubling (see the table above). It costs one complex `sqrt` and a few divisions per doubling step, and only when $u$ is halved.
+
+#### Not Near a Pole
+
+Near a pole of sn, $s$ and $c$ are both large while $s^2+c^2 = 1$, so computing $s^2+c^2$ cancels: its relative error is about $\varepsilon|s|^2$. Plain doubling is accurate there, and an unconditional projection destroys the result. With $u$ near a pole of sn (24 cases, 4 values of $m$, $|u|$ from 500 to 12,000), relative errors were:
+
+| $\lvert\mathrm{sn}\rvert$ | conditioning ($\varepsilon$ times condition number) | plain doubling | projection always |
+|---|---|---|---|
+| $10^6$ | $10^{-7}$ to $2.4\times 10^{-6}$ | $10^{-8}$ to $6\times 10^{-7}$ | $6\times 10^{-5}$ to $7\times 10^{-4}$ |
+| $10^9$ | $10^{-4}$ to $2.4\times 10^{-3}$ | $6\times 10^{-5}$ to $2\times 10^{-3}$ | about 1, or a Lisp error |
+
+The plain-doubling column leaves out $m = 0.99+0.0001i$ at $|u| = 9450$, where plain doubling also suffers the $m$-near-1 instability ($3\times 10^{-2}$ and 0.96).
+
+So the projection is done only when $|s| \le 2$. That costs nothing: the instability needs $1-ms^4$ to be small, and for large $|s|$ it is large, so plain doubling is stable there. With the guard, the near-pole cases were within 2.3 times $\varepsilon$ times the condition number and never worse than plain doubling. The random-sweep results were unchanged, and the $m$-near-1 results changed only in the last digits.
+
+Rewriting the normalization as $s/\sqrt{s^2+c^2} = 1/\sqrt{1+(c/s)^2}$ avoids overflow but not the cancellation. Near a pole $c \approx \pm is$, so $1+(c/s)^2 = 1/s^2$ is tiny and computing it from $1 + q$ with $q \approx -1$ has the same relative error, $\varepsilon|s|^2$. With correctly rounded $s$ and $c$, both forms lost accuracy at the same rate, and the rewritten form was about twice as bad. Once $|s|$ is large, $s$ and $c$ in double precision cannot show whether the point is on the curve to better than $\varepsilon|s|^2$, so no rearrangement helps. The same holds for $ms^2+d^2-1$, since $d \approx \pm i\sqrt{m}\thinspace s$ near a pole. Overflow itself is not a concern: squaring overflows only for $|s| \gtrsim 10^{154}$, the doubling already forms $s^4$, and an intermediate $u/2^k$ is a double, so it cannot be close enough to a pole for $|s|$ to approach either limit.
+
+For small $|m|$, $1-ms^4$ is small at $|s| \approx |m|^{-1/4}$, which is above 2 when $|m| < 1/16$, so the guard skips the projection there. This did not matter in tests: for 15 values of $m$ with $|m|$ from 0.05 to $10^{-6}$ and large $u$, plain and guarded doubling were both within 1.6 times $\varepsilon$ times the condition number.
+
+The Newton step divides by $d$. An intermediate exactly at a zero of dn would divide by zero, but none of the cases came close.
 
 ## Cost
 
@@ -129,12 +181,12 @@ The fix lives inside `ELLIPTIC-SN-DESCENDING` and `ELLIPTIC-SN-CN-DN-DESCENDING`
 
 - The recursive Landen functions are renamed `DESCENDING-LANDEN-SN` and `DESCENDING-LANDEN-SN-CN-DN`, changing only the `defun` lines and the recursive calls. Keeping them as global functions rather than local `labels` functions avoids reindenting their bodies.
 - `JACOBI-ARG-HALVINGS` returns $n$: 0 for bigfloats, for real $u$ with real $m$, and when the cheap bound is below the threshold. Otherwise it computes $K(m)$ and the exact $n$.
-- `DESCENDING-LANDEN-DUPLICATION` evaluates at $u/2^n$, using `SCALE-FLOAT` on the real and imaginary parts, and doubles $n$ times. A real $u$ is scaled as a real number. CL's `complex` returns a complex float such as `#C(0.5d0 0.0d0)` even when the imaginary part is zero, so scaling every $u$ as complex would make real results complex and run the real path in complex arithmetic.
+- `DESCENDING-LANDEN-DUPLICATION` evaluates at $u/2^n$, using `SCALE-FLOAT` on the real and imaginary parts, and doubles $n$ times, projecting back onto the curve after each step when $|s| \le 2$. A real $u$ is scaled as a real number. CL's `complex` returns a complex float such as `#C(0.5d0 0.0d0)` even when the imaginary part is zero, so scaling every $u$ as complex would make real results complex and run the real path in complex arithmetic.
 - `ELLIPTIC-SN-DESCENDING` uses `DESCENDING-LANDEN-SN` alone when $n = 0$, for the speed reason in [Timing](#timing).
 
 ## Conclusion
 
-Use halving and doubling, only when $|\mathrm{Im}(\pi u/(2K(m)))|$ exceeds the threshold, and never for bigfloats. It is as accurate as period reduction, needs less code, and leaves every small-argument result unchanged. It needs only $K(m)$, and the cheap bound means that is computed only for large arguments, so small arguments cost about what they did before.
+Use halving and doubling only when $|\mathrm{Im}(\pi u/(2K(m)))|$ exceeds the threshold, never for bigfloats, and with a projection back onto the curve after each doubling when $|s| \le 2$. With the projection it is as accurate as period reduction, including for $m$ near 1. It needs less code and leaves every small-argument result unchanged. It needs only $K(m)$, and the cheap bound means that is computed only for large arguments, so small arguments cost about what they did before.
 
 All `rtest_elliptic` tests pass, and the full suite with share tests has only the unrelated `rtestprintf` problem 38 failure, which also fails without the change. The new tolerances were set from SBCL and still need checking on CMUCL.
 
@@ -142,3 +194,4 @@ All `rtest_elliptic` tests pass, and the full suite with share tests has only th
 
 - [DLMF §22.4(iii)](https://dlmf.nist.gov/22.4.iii), translation by half or quarter periods
 - [DLMF §22.8](https://dlmf.nist.gov/22.8), addition theorems
+- T. Fukushima, "Precise and fast computation of Jacobian elliptic functions by conditional duplication", *Numer. Math.* 123 (2013), 585–605.
