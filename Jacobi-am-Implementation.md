@@ -5,9 +5,9 @@ and Its Calculation via the Arithmetic-Geometric Mean," *SIAM J. Math.
 Anal.* 20(6), 1989, pp. 1514–1528.
 
 `bf-jacobi-am` computes $\mathrm{am}(z|m)$ from Sala's series of
-Gudermannian functions (section 5), which converges for all complex $z$ and
+Gudermannian functions ([section 5](#s5)), which converges for all complex $z$ and
 $m$ and follows Mathematica's branch cuts for am, and for small $m$ from the
-Fourier series in the nome.  Section 6 describes the whole algorithm.  This
+Fourier series in the nome.  [Section 6](#s6) describes the whole algorithm.  This
 note derives the two formulas Sala's series uses:
 
 1. $\mathrm{gd}(x + iy) = \mathrm{atan2}(\sinh x, \cos y) + i\ \tanh^{-1}(\sin y\ \mathrm{sech}\  x)$
@@ -15,13 +15,15 @@ note derives the two formulas Sala's series uses:
 
 and states where each one, and the related identities
 $\mathrm{gd}(u) = 2\tan^{-1}(\tanh(u/2))$ and
-$\mathrm{gd}(u) = \tan^{-1}(\sinh u)$, is valid.  Section 4 also gives a
-more accurate imaginary part as a possible improvement, and section 7 gives
+$\mathrm{gd}(u) = \tan^{-1}(\sinh u)$, is valid.  [Section 4](#s4) also gives a
+more accurate imaginary part as a possible improvement, and [section 7](#s7) gives
 the error to expect in tests and other possible improvements.
 
 Throughout, $\tan^{-1}$, $\tanh^{-1}$, $\sinh^{-1}$ and
 $\log$ denote principal values, and $\mathrm{atan2}(s, c)$ is the
 two-argument arctangent with values in $(-\pi, \pi]$.
+
+<a id="s1"></a>
 
 ## 1. Definition and Branch Cuts
 
@@ -36,6 +38,8 @@ axis
 
 Off these cuts gd is analytic, with $\mathrm{gd}'(z) = \mathrm{sech}\  z$
 and $\mathrm{gd}(0) = 0$.  Write $z = x + iy$ with $x, y$ real.
+
+<a id="s2"></a>
 
 ## 2. $\mathrm{gd}(u) = 2\tan^{-1}(\tanh(u/2))$ for All Complex $u$ off the Cuts
 
@@ -79,9 +83,11 @@ Equivalently, $\tan(\mathrm{gd}(u)/2) = \tanh(u/2)$.
 returned depends on how the complex `atan` in use treats an argument on its
 own cut.
 
-This identity is what the difference formula in section 5 is built on.  It
-could also be used to compute gd directly; section 4 compares its accuracy
+This identity is what the difference formula in [section 5](#s5) is built on.  It
+could also be used to compute gd directly; [section 4](#s4) compares its accuracy
 with the form that is implemented.
+
+<a id="s3"></a>
 
 ## 3. $\mathrm{gd}(u) = \tan^{-1}(\sinh u)$ Only in the Strip $\lvert\mathrm{Im}\ u\rvert < \pi/2$
 
@@ -102,7 +108,7 @@ $\mathrm{Im}\  u = \pi/2 + k\pi$, which gd does not have.
 Inside the strip $\lvert\mathrm{Im}\  u\rvert < \pi/2$, $\sinh u$ never
 lands on $\pm i[1, \infty)$: that needs $\cos y = 0$, or $x = 0$ and
 $\lvert\sin y\rvert \ge 1$.  So $\tan^{-1}(\sinh u)$ is analytic there, and by
-the same argument as in section 2 it equals $\mathrm{gd}(u)$.
+the same argument as in [section 2](#s2) it equals $\mathrm{gd}(u)$.
 
 Outside the strip the two differ by a multiple of $\pi$.  For example, at
 $u = 1 + 2i$:
@@ -113,6 +119,8 @@ $u = 1 + 2i$:
 \tan^{-1}(\sinh u) &= -1.230468\ldots + 0.676553\ldots i
 \end{aligned}
 ```
+
+<a id="s4"></a>
 
 ## 4. The Real and Imaginary Parts of gd
 
@@ -152,12 +160,14 @@ A possible improvement is to rewrite the imaginary part as
 which avoids the cancellation in $\tanh^{-1}$ near the branch
 points.
 
+<a id="s4-1"></a>
+
 ### 4.1 Real Part
 
 Let $s = \sinh x$ and $c = \cos y$, with $x \ne 0$.
 
 1. For real $x$, $\mathrm{gd}(x) = \tan^{-1}(\sinh x) = \tan^{-1} s$
-   (section 3, real case).
+   ([section 3](#s3), real case).
 2. For real $s \ne 0$, $\tan^{-1} s + \tan^{-1}(1/s) = \mathrm{sign}(s)\ \pi/2$,
    and $\mathrm{sign}(s) = \mathrm{sign}(x)$.  Since
    $\mathrm{csch}\  x = 1/s$,
@@ -194,6 +204,8 @@ The atan2 form also avoids the cancellation in Sala's form for small $x$,
 where $\mathrm{gd}(x) + \tan^{-1}(\mathrm{csch}\  x)$ and
 $\tan^{-1}(\cos y \mathrm{csch}\  x)$ are both near $\pi/2$.
 
+<a id="s4-2"></a>
+
 ### 4.2 Imaginary Part (Possible Improvement)
 
 Sala's $\beta = \tanh^{-1}(\sin y \mathrm{sech}\  x)$, as
@@ -220,6 +232,8 @@ So
 The sum under the square root has no cancellation.  It is zero only at
 $x = 0$, $\cos y = 0$, the branch points, where gd is singular.
 
+<a id="s4-3"></a>
+
 ### 4.3 Overflow
 
 In double precision $\sinh^2 x$ overflows for $\lvert x\rvert \gtrsim 355$.
@@ -229,7 +243,7 @@ $\mathrm{sech}\  x$, overflow for $\lvert x\rvert \gtrsim 710$; in that
 range $\alpha = \mathrm{sign}(x)\ \pi/2$ and $\beta = 0$ to working
 precision, so it would need its own branch.  With bigfloats the exponent
 range is effectively unlimited and none of these limits arises.  In
-`bf-jacobi-am` the reduction of section 6.1 keeps the arguments small
+`bf-jacobi-am` the reduction of [section 6.1](#s6-1) keeps the arguments small
 enough that these limits are not reached.
 
 The $\sinh^{-1}$ form with scaling:
@@ -246,6 +260,8 @@ The $\sinh^{-1}$ form with scaling:
              (asinh (/ (sin y)
                        (* big (sqrt (+ 1 (expt (/ small big) 2)))))))))
 ```
+
+<a id="s4-4"></a>
 
 ### 4.4 Accuracy Comparison
 
@@ -265,9 +281,15 @@ In both of the first two rows, the worst cases are near the branch points.
 The $\sinh^{-1}$ form also needs only real functions, where $2\tan^{-1}(\tanh(u/2))$
 needs complex $\tanh$ and complex $\tan^{-1}$.
 
+<a id="s5"></a>
+
 ## 5. The Difference gd(A + w) − gd(A − w)
 
+<a id="s5-1"></a>
+
 ### 5.1 The Series and the Identity
+
+<a id="s5-1-1"></a>
 
 #### 5.1.1 The Series
 
@@ -287,6 +309,8 @@ For $n \ge 1$, write $A = cn$.  For small $\lvert w\rvert$ the two terms in
 each bracket nearly cancel, so we want a form that computes the difference
 directly.
 
+<a id="s5-1-2"></a>
+
 #### 5.1.2 The Identity
 
 ```math
@@ -296,7 +320,7 @@ directly.
 *Derivation.*  Let $D = \mathrm{gd}(A + w) - \mathrm{gd}(A - w)$,
 and let $a = (A + w)/2$, $b = (A - w)/2$, so that $a - b = w$ and $a + b = A$.
 
-1. By section 2, $\tan(\mathrm{gd}(u)/2) = \tanh(u/2)$.  So with
+1. By [section 2](#s2), $\tan(\mathrm{gd}(u)/2) = \tanh(u/2)$.  So with
    $\alpha = \mathrm{gd}(A + w)/2$ and $\beta = \mathrm{gd}(A - w)/2$,
 
 ```math
@@ -330,11 +354,13 @@ so
 *Check at $A = 0$.*  The identity gives
 $\mathrm{gd}(w) - \mathrm{gd}(-w) = 2\mathrm{gd}(w)$ on the
 left and $2\tan^{-1}(\sinh w)$ on the right.  These agree only for
-$\lvert\mathrm{Im}\  w\rvert < \pi/2$ (section 3).  This is not a
+$\lvert\mathrm{Im}\  w\rvert < \pi/2$ ([section 3](#s3)).  This is not a
 contradiction: the branch condition below requires
 $\sinh\lvert w\rvert < \cosh 0 = 1$, i.e.
 $\lvert w\rvert < \sinh^{-1} 1 \approx 0.881 < \pi/2$.  The series
 never uses $A = 0$; its $n = 0$ term is $\mathrm{gd}(w)$ itself.
+
+<a id="s5-2"></a>
 
 ### 5.2 Where the Principal Branch Is Correct
 
@@ -349,7 +375,7 @@ For real $A$ the second condition is implied by the first (shown below), but
 `bf-jacobi-am` is also called with complex $m$ and with real $m$ outside
 $[0, 1]$.  Then $K' = K(1 - m)$, and so $c$ and $A = cn$, are complex, and
 both tests are needed.  $\mathrm{Re}\  A = n \mathrm{Re}\  c > 0$
-always (section 6.2).
+always ([section 6.2](#s6-2)).
 
 `bf-jacobi-am` uses the single test
 
@@ -365,6 +391,8 @@ gives up,
 $\mathrm{Re}\  A \le \lvert w\rvert < \sinh^{-1}\lvert\cosh A\rvert$,
 has $\lvert w\rvert$ no smaller than $\mathrm{Re}\  A$, so there the gd
 difference loses at most about a digit.
+
+<a id="s5-2-1"></a>
 
 #### 5.2.1 Real $A$ and $w$, and Condition (a)
 
@@ -391,6 +419,8 @@ the path
 ```
 
 and $\zeta(t)$ stays inside the unit disk, away from the cuts of $\tan^{-1}$.
+
+<a id="s5-2-2"></a>
 
 #### 5.2.2 Condition (b)
 
@@ -440,6 +470,8 @@ $\lvert\mathrm{Re}\  w\rvert < \mathrm{Re}\  A$, then along the path
 so $A \pm tw$ never reaches the imaginary axis, where all the cuts of gd lie.
 That gives condition (b) for any $A$ with $\mathrm{Re}\  A > 0$.
 
+<a id="s5-2-3"></a>
+
 #### 5.2.3 Example Where the Second Test Is Needed: $m = -6$
 
 Take $m = -6$, a real $m$.  Then
@@ -477,6 +509,8 @@ $\tan^{-1}$ form continues analytically through it and returns the value from th
 other side.  At $w = 1.44$, on the near side, both forms give
 $-0.465903 - 0.740155i$.
 
+<a id="s5-3"></a>
+
 ### 5.3 Why the $\tan^{-1}$ Form Is Needed
 
 In double precision with $A = 3$ and $w = 10^{-8}$:
@@ -504,6 +538,8 @@ $\lvert w\rvert \lesssim \varepsilon\ \mathrm{gd}(A)\cosh(A)/2$, the
 difference is entirely noise.  Since $w = \pi z/(2K')$, this is the case of
 small $\lvert z\rvert$.
 
+<a id="s5-4"></a>
+
 ### 5.4 Where the $\tan^{-1}$ Form Fails
 
 Outside the region where the tests hold, principal $\tan^{-1}$ can return the
@@ -520,6 +556,8 @@ gave relative errors of $1.24$ at $z = 5 + 2.5iK'$ and $1.57$ at
 $z = 9 + 1.5iK'$.  In that region $\lvert w\rvert$ is not small, so the gd
 difference loses little precision and is used instead.
 
+<a id="s6"></a>
+
 ## 6. The Algorithm in bf-jacobi-am
 
 With $K = K(m)$, $K' = K(1 - m)$, $c = \pi K/K'$ and
@@ -530,11 +568,13 @@ $w = cz/(2K) = \pi z/(2K')$:
 2. **$1 - m$ rounds to $1$** ($\lvert m\rvert$ below about
    $1.1 \times 10^{-16}$ for doubles, or about $2^{-\text{fpprec}}$ for
    bigfloats, with fpprec in bits).  $K' = K(1)$ cannot be computed.  Use
-   the nome series (6.3) with $q = m/16$, which is the nome to working
+   the nome series ([6.3](#s6-3)) with $q = m/16$, which is the nome to working
    precision.
-3. **Otherwise**, reduce $z$ by a multiple of $2K$ (6.1), then use the nome
-   series if it converges faster than Sala's series (6.4), and Sala's
+3. **Otherwise**, reduce $z$ by a multiple of $2K$ ([6.1](#s6-1)), then use the nome
+   series if it converges faster than Sala's series ([6.4](#s6-4)), and Sala's
    series otherwise.
+
+<a id="s6-1"></a>
 
 ### 6.1 Reduction by 2K
 
@@ -586,8 +626,10 @@ truncating gives $r = 0$, 3 ulps off, the same as without reduction.
 Sterbenz's lemma, so the reduction adds no rounding error beyond the
 existing error in $z/(2K)$.  That error is about
 $\lvert z/(2K)\rvert\ \varepsilon$ absolute, which makes am wrong by about
-$\lvert\mathrm{am}\rvert\ \varepsilon$, a few ulps.  Section 7.1 has
+$\lvert\mathrm{am}\rvert\ \varepsilon$, a few ulps.  [Section 7.1](#s7-1) has
 examples.
+
+<a id="s6-2"></a>
 
 ### 6.2 Why Re c > 0
 
@@ -617,6 +659,8 @@ convergence of Sala's series are safe for all $m$ except $0$ and $1$.
 $\mathrm{Re}\  c \to 0$ as $m \to 0$, because $K'$ grows like
 $\frac12 \ln(16/m)$; then Sala's series converges slowly, which is what the
 nome series is for.
+
+<a id="s6-3"></a>
 
 ### 6.3 The Nome Series
 
@@ -653,6 +697,8 @@ arithmetic, where $\rho^n$ never underflows, so $t = 0$ returns $0$
 directly.  This is reachable through the reduction when $z$ is an exact
 multiple of $2K$.
 
+<a id="s6-4"></a>
+
 ### 6.4 Choosing Between the Series
 
 After the reduction, Sala's terms decay like $e^{-n\mathrm{Re}\  c}$,
@@ -684,13 +730,17 @@ Terms needed at $z = 3 + 0.5i$, 30 digits:
 | $10^{-20}$ | 2 | ($K(1 - m)$ fails in double) |
 | $10^{-300}$ | 1 | |
 
+<a id="s7"></a>
+
 ## 7. Accuracy: Expected Errors and Possible Improvements
 
-Sections 7.4 and 7.5 and the $\sinh^{-1}$ form of section 4 are not implemented.
+[Sections 7.4](#s7-4) and [7.5](#s7-5) and the $\sinh^{-1}$ form of [section 4](#s4) are not implemented.
+
+<a id="s7-1"></a>
 
 ### 7.1 Expected Error for Large |z|
 
-Without the reduction of 6.1, for real $z$ with $A = cn < w$ each term
+Without the reduction of [6.1](#s6-1), for real $z$ with $A = cn < w$ each term
 $\mathrm{gd}(A + w) - \mathrm{gd}(A - w)$ is close to $\pi$, and
 the sum grows to about $\lvert\mathrm{am}\rvert$.  Each addition rounds
 at half an ulp of the running sum.  At $z = 100$, $m = 0.5$ the correctly
@@ -707,6 +757,8 @@ references at the same inputs ($m = 0.5$):
 | 3000 | 2541.6555265646302 | −0.47 ulp |
 
 The unreduced series overflows for $z \gtrsim 420$.
+
+<a id="s7-2"></a>
 
 ### 7.2 Small m: Before and After the Nome Series
 
@@ -745,6 +797,8 @@ The gains come from three places:
 
 It is not correctly rounded everywhere: at `jacobi_am(0.5, 1e-15)` the
 rounding in computing $t = \pi z/K$ leaves the result 1 ulp high.
+
+<a id="s7-3"></a>
 
 ### 7.3 Expected Error in Tests of sin(am) Against sn
 
@@ -787,6 +841,8 @@ The rtest_elliptic tolerance for this test was raised from 5.5b−32 to
 3.2b−30 for this reason.  A relative test,
 `closeto((sin(am) - sn)/sn, ...)`, would need less slack because the test
 values reach $\lvert\mathrm{sn}\rvert \approx 5.7$.
+
+<a id="s7-4"></a>
 
 ### 7.4 Real m > 1: Reciprocal-Modulus Transformation
 
@@ -843,6 +899,8 @@ real result, and the existing sn and dn code replaces the series.
   $\mathrm{round}(\mathrm{Re}\  v / 4K(\mu))$ is still the right
   crossing count has not been checked.
 
+<a id="s7-5"></a>
+
 ### 7.5 Real m < 0: Negative-Parameter Transformation
 
 A&S 16.10 maps $m < 0$ to $\mu = -m/(1 - m) \in (0, 1)$.  With
@@ -859,11 +917,15 @@ e^{i\mathrm{am}(u|m)} = \frac{\mathrm{cn}(v|\mu) + i\mathrm{sn}(v|\mu)/\sqrt{1 -
 ```
 
 For $m < 0$, $K' = K(1 - m)$ is complex, which caused the branch issue in the
-$m = -6$ example of section 5.  This transformation keeps everything real for
-real $u$.  The $2\pi$ correction for complex $u$, the analogue of $N$ in 7.4,
+$m = -6$ example of [section 5](#s5).  This transformation keeps everything real for
+real $u$.  The $2\pi$ correction for complex $u$, the analogue of $N$ in [7.4](#s7-4),
 has not been worked out or tested.
 
+<a id="s8"></a>
+
 ## 8. Numerical Checks
+
+<a id="s8-1"></a>
 
 ### 8.1 Checks of the gd Identities with mpmath
 
@@ -885,6 +947,8 @@ All at 30–40 digits with mpmath, using Sala's definitions above:
   complex $w$ satisfying only $\sinh\lvert w\rvert < \lvert\cosh A\rvert$:
   3,862 of 100,000 points differed, all by $\pm 2\pi$.  With
   $\lvert\mathrm{Re}\  w\rvert < \mathrm{Re}\  A$ added: none.
+<a id="s8-2"></a>
+
 ### 8.2 Checks of the am Series with mpmath
 
 All at 30–40 digits with mpmath:
@@ -906,9 +970,11 @@ All at 30–40 digits with mpmath:
   $\lvert m\rvert \lesssim 0.3$, $\lvert\mathrm{Re}\  z\rvert \le 30$,
   $\lvert\mathrm{Im}\  z\rvert \le 3$ and $\rho < 0.5$; largest relative
   difference $7 \times 10^{-28}$.
-- Double-precision accuracy of the three forms of gd: see section 4.
+- Double-precision accuracy of the three forms of gd: see [section 4](#s4).
 - Errors at large $\lvert z\rvert$, at small $m$, in sin(am) vs sn tests,
-  and the reciprocal-modulus check for $m > 1$: see section 7.
+  and the reciprocal-modulus check for $m > 1$: see [section 7](#s7).
+
+<a id="s8-3"></a>
 
 ### 8.3 Checks of `bf-jacobi-am` in Maxima
 
@@ -917,7 +983,7 @@ Of `bf-jacobi-am` itself, in Maxima under SBCL 2.2.9:
 - Double precision, 300 random points, against 40-digit references.  Largest
   $\lvert\text{error}\rvert / (\varepsilon \max(1, \lvert\mathrm{am}\rvert))$
   by kind of $m$: 3.9 for $m \in (0, 1)$; 2.6 for $m < 0$; 8.2 for $m > 1$
-  (including the spurious imaginary part of section 7.4); 2.9 for complex
+  (including the spurious imaginary part of [section 7.4](#s7-4)); 2.9 for complex
   $m$; 2.1 for $\lvert m\rvert \in [10^{-25}, 10^{-2}]$; 3.1 for
   $m \in (0.05, 0.95)$ with $\lvert z\rvert$ up to 2000.
 - Bigfloat with fpprec = 40, 40 random points with
