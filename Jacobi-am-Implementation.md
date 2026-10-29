@@ -43,9 +43,17 @@ and $\mathrm{gd}(0) = 0$.  Write $z = x + iy$ with $x, y$ real.
 
 ## 2. $\mathrm{gd}(u) = 2\tan^{-1}(\tanh(u/2))$ for All Complex $u$ off the Cuts
 
+This identity is what the difference formula in [section 5](#s5) is built on.  It
+could also be used to compute gd directly; [section 4](#s4) compares its accuracy
+with the form that is implemented.
+
 Let $f(u) = 2\tan^{-1}(\tanh(u/2))$.
 
-*Derivative.*  Where $f$ is analytic,
+<a id="s2-1"></a>
+
+### 2.1 Derivative
+
+Where $f$ is analytic,
 
 ```math
 f'(u) = \frac{2 \cdot \frac12 \mathrm{sech}^2(u/2)}{1 + \tanh^2(u/2)}
@@ -56,7 +64,11 @@ f'(u) = \frac{2 \cdot \frac12 \mathrm{sech}^2(u/2)}{1 + \tanh^2(u/2)}
 
 and $f(0) = 0$.
 
-*Branch cuts.*  Principal $\tan^{-1}(\zeta)$ is analytic except for $\zeta$ on
+<a id="s2-2"></a>
+
+### 2.2 Branch Cuts
+
+Principal $\tan^{-1}(\zeta)$ is analytic except for $\zeta$ on
 the rays $\pm i[1, \infty)$.  So $f$ fails to be analytic only where
 $\tanh(u/2) = is$ with $s$ real and $\lvert s\rvert \ge 1$, or where
 $\tanh(u/2)$ has a pole.
@@ -69,7 +81,11 @@ $\tanh(u/2)$ has a pole.
 So $f$ is analytic off the segments from $(4t + 1)\ i\pi/2$ to
 $(4t + 3)\ i\pi/2$, which are the same cuts as gd.
 
-*Conclusion.*  $f$ and gd are analytic on the same region, the plane minus
+<a id="s2-3"></a>
+
+### 2.3 Conclusion
+
+$f$ and gd are analytic on the same region, the plane minus
 these segments.  That region is connected.  They have the same derivative
 and agree at $u = 0$, so
 
@@ -79,13 +95,13 @@ and agree at $u = 0$, so
 
 Equivalently, $\tan(\mathrm{gd}(u)/2) = \tanh(u/2)$.
 
-*On the cuts.*  There $\tanh(u/2)$ lies on a cut of $\tan^{-1}$, so the value
+<a id="s2-4"></a>
+
+### 2.4 On the Cuts
+
+There $\tanh(u/2)$ lies on a cut of $\tan^{-1}$, so the value
 returned depends on how the complex `atan` in use treats an argument on its
 own cut.
-
-This identity is what the difference formula in [section 5](#s5) is built on.  It
-could also be used to compute gd directly; [section 4](#s4) compares its accuracy
-with the form that is implemented.
 
 <a id="s3"></a>
 
@@ -190,7 +206,11 @@ which is $\mathrm{sign}(s)\ \pi/2 - \tan^{-1}(c/s)$ in both cases.
 
 Therefore $\alpha = \mathrm{atan2}(\sinh x, \cos y)$.
 
-*At $x = 0$.*  Sala's formula divides by zero at $x = 0$ and he treats that
+<a id="s4-1-1"></a>
+
+#### 4.1.1 At $x = 0$
+
+Sala's formula divides by zero at $x = 0$ and he treats that
 case separately.  The atan2 form needs no special case:
 
 - $\cos y > 0$: $\mathrm{atan2}(0, \cos y) = 0$, matching Sala's
@@ -317,7 +337,11 @@ directly.
 \mathrm{gd}(A + w) - \mathrm{gd}(A - w) = 2\tan^{-1}\left(\frac{\sinh w}{\cosh A}\right).
 ```
 
-*Derivation.*  Let $D = \mathrm{gd}(A + w) - \mathrm{gd}(A - w)$,
+<a id="s5-1-2-1"></a>
+
+##### 5.1.2.1 Derivation
+
+Let $D = \mathrm{gd}(A + w) - \mathrm{gd}(A - w)$,
 and let $a = (A + w)/2$, $b = (A - w)/2$, so that $a - b = w$ and $a + b = A$.
 
 1. By [section 2](#s2), $\tan(\mathrm{gd}(u)/2) = \tanh(u/2)$.  So with
@@ -348,10 +372,14 @@ so
 \tan\frac{D}{2} = \frac{\sinh w}{\cosh A}.
 ```
 
-4. Step 3 determines $D/2$ only modulo $\pi$.  The branch is fixed in the
-   next subsection.
+4. Step 3 determines $D/2$ only modulo $\pi$.  The branch is fixed in
+   [section 5.2](#s5-2).
 
-*Check at $A = 0$.*  The identity gives
+<a id="s5-1-2-2"></a>
+
+##### 5.1.2.2 Check at $A = 0$
+
+The identity gives
 $\mathrm{gd}(w) - \mathrm{gd}(-w) = 2\mathrm{gd}(w)$ on the
 left and $2\tan^{-1}(\sinh w)$ on the right.  These agree only for
 $\lvert\mathrm{Im}\  w\rvert < \pi/2$ ([section 3](#s3)).  This is not a
@@ -396,11 +424,19 @@ difference loses at most about a digit.
 
 #### 5.2.1 Real $A$ and $w$, and Condition (a)
 
-*Real $A$ and real $w$.*  gd takes values in $(-\pi/2, \pi/2)$, so
+<a id="s5-2-1-1"></a>
+
+##### 5.2.1.1 Real $A$ and Real $w$
+
+gd takes values in $(-\pi/2, \pi/2)$, so
 $D \in (-\pi, \pi)$ and $D/2 \in (-\pi/2, \pi/2)$, the range of principal
 $\tan^{-1}$.  The identity holds for all real $A$ and $w$, with no condition.
 
-*Complex $w$.*  Follow the path $tw$ for $0 \le t \le 1$.  At $t = 0$ both
+<a id="s5-2-1-2"></a>
+
+##### 5.2.1.2 Complex $w$
+
+Follow the path $tw$ for $0 \le t \le 1$.  At $t = 0$ both
 sides are $0$.  Both sides are analytic in $t$ along the path provided that
 
 - (a) $\zeta(t) = \sinh(tw)/\cosh A$ stays off the cuts $\pm i[1, \infty)$ of
@@ -410,7 +446,11 @@ sides are $0$.  Both sides are analytic in $t$ along the path provided that
 If both hold, the two sides agree along the whole path, and in particular at
 $t = 1$.
 
-*Condition (a).*  For complex $v$, $\lvert\sinh v\rvert \le \sinh\lvert v\rvert$,
+<a id="s5-2-1-3"></a>
+
+##### 5.2.1.3 Condition (a)
+
+For complex $v$, $\lvert\sinh v\rvert \le \sinh\lvert v\rvert$,
 since the power series of $\sinh$ has non-negative coefficients.  So along
 the path
 
@@ -424,7 +464,11 @@ and $\zeta(t)$ stays inside the unit disk, away from the cuts of $\tan^{-1}$.
 
 #### 5.2.2 Condition (b)
 
-*Condition (b), for real $A \ge 0$.*  A point $A \pm tw$ on a cut of gd has
+<a id="s5-2-2-1"></a>
+
+##### 5.2.2.1 Real $A \ge 0$
+
+A point $A \pm tw$ on a cut of gd has
 real part $0$ and imaginary part at least $\pi/2$ in absolute value.  So it
 needs $\lvert\mathrm{Re}(tw)\rvert = A$ and
 $\lvert\mathrm{Im}(tw)\rvert \ge \pi/2$, hence
@@ -459,7 +503,11 @@ So condition (b) holds whenever condition (a) does, for real $A \ge 0$.  The
 largest value of $\left[\sinh^{-1}(\cosh A)\right]^2 - A^2$ is
 $\left[\sinh^{-1}(1)\right]^2 \approx 0.777$, at $A = 0$.
 
-*Condition (b), for complex $A$.*  The argument above assumes $A$ real, and
+<a id="s5-2-2-2"></a>
+
+##### 5.2.2.2 Complex $A$
+
+The argument above assumes $A$ real, and
 for complex $A$ the first test alone is not enough.  But if
 $\lvert\mathrm{Re}\  w\rvert < \mathrm{Re}\  A$, then along the path
 
@@ -563,9 +611,9 @@ difference loses little precision and is used instead.
 With $K = K(m)$, $K' = K(1 - m)$, $c = \pi K/K'$ and
 $w = cz/(2K) = \pi z/(2K')$:
 
-1. **$m = 1$.**  $\mathrm{am}(z|1) = \mathrm{gd}(z)$
+1. **$`m = 1`$.**  $\mathrm{am}(z|1) = \mathrm{gd}(z)$
    (DLMF 22.16.5).  $K(1)$ is infinite, so the series cannot be used.
-2. **$1 - m$ rounds to $1$** ($\lvert m\rvert$ below about
+2. **$`1 - m`$ rounds to $`1`$** ($\lvert m\rvert$ below about
    $1.1 \times 10^{-16}$ for doubles, or about $2^{-\text{fpprec}}$ for
    bigfloats, with fpprec in bits).  $K' = K(1)$ cannot be computed.  Use
    the nome series ([6.3](#s6-3)) with $q = m/16$, which is the nome to working
@@ -614,7 +662,11 @@ Then:
   after the reduction.  For $z = 100$, $m = 0.5$ in double precision this is
   13 terms instead of 38.
 
-*Truncation, not rounding.*  Truncating toward zero keeps the reduced
+<a id="s6-1-1"></a>
+
+#### 6.1.1 Truncation, Not Rounding
+
+Truncating toward zero keeps the reduced
 $\mathrm{Re}\  w$ the same sign as the original, so the reduced am and
 $r\pi$ have the same sign and their sum does not cancel.  Rounding can flip
 the sign.  For example, at $z = 1.5$, $m = 1.5 + i$,
@@ -622,7 +674,11 @@ $\mathrm{Re}\  w / \mathrm{Re}\  c = 0.58$: rounding gives $r = 1$ and
 $\mathrm{am} = \pi + (\approx -2.21)$, and the result was 10 ulps off;
 truncating gives $r = 0$, 3 ulps off, the same as without reduction.
 
-*Effect on accuracy.*  The reduced argument $z/(2K) - r$ is exact by
+<a id="s6-1-2"></a>
+
+#### 6.1.2 Effect on Accuracy
+
+The reduced argument $z/(2K) - r$ is exact by
 Sterbenz's lemma, so the reduction adds no rounding error beyond the
 existing error in $z/(2K)$.  That error is about
 $\lvert z/(2K)\rvert\ \varepsilon$ absolute, which makes am wrong by about
@@ -785,13 +841,13 @@ Bigfloat with fpprec = 32:
 
 The gains come from three places:
 
-- **Tiny $m$ no longer fails.**  When $1 - m$ rounds to $1$, the previous
+- **Tiny $`m`$ no longer fails.**  When $1 - m$ rounds to $1$, the previous
   code called $K(1)$.
 - **Fewer terms.**  For small $m$, Sala's terms decay like
   $e^{-n\mathrm{Re}\  c}$ with $\mathrm{Re}\  c \approx 0.38$ at
   $m = 10^{-10}$, while the nome series decays like $q^n$ with
   $q \approx m/16$.
-- **Less accumulated rounding at larger $z$.**  At $z = 10$ the previous
+- **Less accumulated rounding at larger $`z`$.**  At $z = 10$ the previous
   code summed about four terms of size $\pi$; the current code reduces $z$
   and adds $4\pi$ once.
 
@@ -866,7 +922,11 @@ and
 \qquad N = \mathrm{round}\left(\frac{\mathrm{Re}\  v}{4K(\mu)}\right).
 ```
 
-*The $2\pi N$ term.*  The log gives am only modulo $2\pi$, and its principal
+<a id="s7-4-1"></a>
+
+#### 7.4.1 The $2\pi N$ Term
+
+The log gives am only modulo $2\pi$, and its principal
 value is the branch that is continuous along the real axis.  For $m > 1$,
 Mathematica's cuts for am cross the real axis at
 $u = 2(2s + 1)K(\mu)/\sqrt{m}$, i.e. at $v = 2(2s + 1)K(\mu)$, and the series
@@ -877,15 +937,25 @@ Example: $u = 16$, $m = 2.5$.  The principal log gives $-0.253909001989843$,
 which is also the integral of dn along the real axis.  $N = 4$, and
 $-0.253909001989843 + 8\pi = 24.8788322267285$, the series value.
 
-*Check.*  400 random points with real $m \in [1.05, 20]$ and
+<a id="s7-4-2"></a>
+
+#### 7.4.2 Check
+
+400 random points with real $m \in [1.05, 20]$ and
 $u \in [-15, 15]$, half with $\mathrm{Im}\  u \in [-4, 4]$, at 25 digits:
 the principal log alone differed from the series at 354 points, always by a
 multiple of $2\pi$; with the $2\pi N$ term all 400 agreed.
 
-*Advantages.*  $K(\mu)$ and $K'(\mu)$ are real, so real $u$ gives an exactly
+<a id="s7-4-3"></a>
+
+#### 7.4.3 Advantages
+
+$K(\mu)$ and $K'(\mu)$ are real, so real $u$ gives an exactly
 real result, and the existing sn and dn code replaces the series.
 
-*Implementation notes.*
+<a id="s7-4-4"></a>
+
+#### 7.4.4 Implementation Notes
 
 - Real $u$:
   $\mathrm{am} = \mathrm{atan2}(\sqrt{\mu}\ \mathrm{sn}(v|\mu), \mathrm{dn}(v|\mu)) + 2\pi N$.
