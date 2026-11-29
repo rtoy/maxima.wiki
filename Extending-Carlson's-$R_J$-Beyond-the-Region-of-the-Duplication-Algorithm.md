@@ -14,7 +14,7 @@ for arguments outside the region where Carlson (1995) proves the duplication alg
 - the method chosen: numerical integration of part of the defining integral, followed by duplication, as in mpmath;
 - what the experiments showed about which value is the right one for complex $\phi$, where mpmath and Wolfram differ.
 
-**Outcome.** Quadrature was chosen and implemented, on the branch `bug-elliptic-pi-more` of `github.com/rtoy/maxima` (commits `7a719aafd` and `c772f9b03`), on top of the theta functions of #5909. The implementation and its measurements are in Section 4.8 of `elliptic-pi-accuracy.md`. Sections 6 and 7 of this note describe the closed-form approaches that were examined and not used.
+**Outcome.** Quadrature was chosen and implemented, on the branch `bug-5915-extend-carlson-rj` of `github.com/rtoy/maxima`, for bug [#5915](https://sourceforge.net/p/maxima/bugs/5915/) (commits `7a719aafd` and `c772f9b03`), on top of the theta functions of #5909. The implementation and its measurements are in Section 4.8 of `elliptic-pi-accuracy.md`. Sections 6 and 7 of this note describe the closed-form approaches that were examined and not used.
 
 ## Contents
 
@@ -36,8 +36,8 @@ for arguments outside the region where Carlson (1995) proves the duplication alg
 
 Carlson (1995) defines $R_J$ for every $p \ne 0$, with the Cauchy principal value taken when $p$ is real and negative. The duplication algorithm is stated under narrower conditions (Section 2 of the paper):
 
-- $x, y, z$ have nonnegative real part, at most one of them is $0$, and $\operatorname{Re} p > 0$; or
-- $p \ne 0$ with $\lvert\operatorname{ph} p\rvert < \pi$, and either $x, y, z$ are real and nonnegative, or two of them are nonzero complex conjugates and the third is real and nonnegative.
+- $x, y, z$ have nonnegative real part, at most one of them is $0$, and $\mathrm{Re}\,p > 0$; or
+- $p \ne 0$ with $\lvert\mathrm{ph}\,p\rvert < \pi$, and either $x, y, z$ are real and nonnegative, or two of them are nonzero complex conjugates and the third is real and nonnegative.
 
 Carlson says these conditions are sufficient but not necessary. Their purpose is to keep the duplication theorem from carrying the fourth variable to $0$. He gives $R_J(-1 + i, -1 - i, 1, 2)$ as an example that is outside the conditions but still computed correctly.
 
@@ -115,16 +115,16 @@ which at $k = 0$ is $2\lvert Q\rvert$ in magnitude.
 | Arguments | Points | $(R_J^{\text{true}} - R_J^{\text{dup}})/Q$ |
 |---|---|---|
 | $x, y, z, p$ uniform in $[-3, 3] + [-3, 3]\,i$, off $(-\infty, 0]$ | 400 | $0$ in 399 cases, $-2$ once |
-| $x, y, z$ as above, $\operatorname{Re} p \in (-4, 0)$, $\operatorname{Im} p \in (-1, 1)$ | 3000 | $0$ in 2885, $+2$ in 59, $-2$ in 56 |
-| $x, y, z$ as above, $\operatorname{Re} p \in (-4, -1.5)$, $\operatorname{Im} p \in (-1, 1)$ | 504 | nonzero in 25 |
+| $x, y, z$ as above, $\mathrm{Re}\,p \in (-4, 0)$, $\mathrm{Im}\,p \in (-1, 1)$ | 3000 | $0$ in 2885, $+2$ in 59, $-2$ in 56 |
+| $x, y, z$ as above, $\mathrm{Re}\,p \in (-4, -1.5)$, $\mathrm{Im}\,p \in (-1, 1)$ | 504 | nonzero in 25 |
 
 **Table 4.1.** The error of the duplication algorithm in units of $Q$.
 
 In every case the ratio was an integer to within $10^{-25}$. Observations:
 
 - The algorithm is correct far outside Carlson's conditions. Most points in the first set have some of $x, y, z$ or $p$ in the left half-plane, and only one failed.
-- Every failure had $p$ well into the left half-plane, with $\operatorname{Re} p$ between $-1.5$ and $-4$ for $\lvert x\rvert, \lvert y\rvert, \lvert z\rvert$ up to $3\sqrt 2$. By homogeneity, $R_J(\mu x, \mu y, \mu z, \mu p) = \mu^{-3/2} R_J(x, y, z, p)$ for $\mu > 0$, so the boundary of the failing region scales with the size of $x, y, z$.
-- The integer was always $\pm 2$. It was $-2$ when $\operatorname{Im} p > 0$ and $+2$ when $\operatorname{Im} p < 0$.
+- Every failure had $p$ well into the left half-plane, with $\mathrm{Re}\,p$ between $-1.5$ and $-4$ for $\lvert x\rvert, \lvert y\rvert, \lvert z\rvert$ up to $3\sqrt 2$. By homogeneity, $R_J(\mu x, \mu y, \mu z, \mu p) = \mu^{-3/2} R_J(x, y, z, p)$ for $\mu > 0$, so the boundary of the failing region scales with the size of $x, y, z$.
+- The integer was always $\pm 2$. It was $-2$ when $\mathrm{Im}\,p > 0$ and $+2$ when $\mathrm{Im}\,p < 0$.
 - For all 25 failures in the third set, the error was in step 0 only, again exactly $\pm 2$ in units of $Q$ for that step's arguments.
 
 The working hypothesis is
@@ -184,7 +184,7 @@ If the hypothesis of [Section 4](#4-experiments) holds, the duplication result n
 
 ### 6.1 Rounding a Low-Precision Estimate
 
-Compute a rough value $R$ of the integral independently, and take $N = \operatorname{round}((R - R_J^{\text{dup}})/Q)$. $R$ needs to be accurate to within $\lvert Q\rvert/2$. For the 25 failures of Table 4.1, quadrature at 10 digits gave the correct $N$ every time.
+Compute a rough value $R$ of the integral independently, and take $N = \mathrm{round}((R - R_J^{\text{dup}})/Q)$. $R$ needs to be accurate to within $\lvert Q\rvert/2$. For the 25 failures of Table 4.1, quadrature at 10 digits gave the correct $N$ every time.
 
 A variant for $\Pi$ was also tried: estimate the pole-free part of the integral in $t = \sin\theta$ with a fixed Gauss–Legendre rule, and round. On 4000 random complex inputs, 16 points gave an error above a quarter of a unit in one case and 64 points in none. It was rejected as unprincipled: the integer is exact, and a method that guesses it and checks the guess is covering for not knowing it.
 
@@ -212,7 +212,7 @@ Write $a = \sqrt x$, $b = \sqrt y$, $c = \sqrt z$, $w = \sqrt p$ for one duplica
 
 1. The true step term $S = R_J(x, y, z, p) - 2R_J(x + \lambda, y + \lambda, z + \lambda, p + \lambda)$ is analytic wherever $p$ and $p + \lambda$ are off the negative real axis. The shifted arguments are never a problem, since $x + \lambda = (a + b)(a + c)$.
 2. $S = \frac{6}{d}R_C(1, 1 + e) + n\,\frac{6\pi i}{P}$ with $P = \sqrt{x - p}\,\sqrt{y - p}\,\sqrt{z - p}$ and $n$ an integer that changes only where $e \le -1$. The relation holds near positive arguments and continues as an identity between analytic functions.
-3. $1 + e = 2w(p + \lambda)/d$, and $L = \ln 2 + \tfrac12\ln p + \ln(p + \lambda) - \ln(w + a) - \ln(w + b) - \ln(w + c)$, a sum of principal logarithms, is analytic on the whole domain: each $w + a$ has positive real part, and $\ln p$ and $\ln(p + \lambda)$ have their cuts where $S$ does. So $k = (\operatorname{Im}L - \operatorname{Arg}(1 + e))/2\pi$ is exactly the net number of times $1 + e$ has gone around 0.
+3. $1 + e = 2w(p + \lambda)/d$, and $L = \ln 2 + \tfrac12\ln p + \ln(p + \lambda) - \ln(w + a) - \ln(w + b) - \ln(w + c)$, a sum of principal logarithms, is analytic on the whole domain: each $w + a$ has positive real part, and $\ln p$ and $\ln(p + \lambda)$ have their cuts where $S$ does. So $k = (\mathrm{Im}\,L - \mathrm{Arg}(1 + e))/2\pi$ is exactly the net number of times $1 + e$ has gone around 0.
 
 **The formula tried.** Replace the step term by $\frac{6}{d}\left[R_C(1, 1 + e) - \frac{i\pi k}{\sqrt{-e}}\right]$.
 
@@ -274,13 +274,13 @@ Rules that use only the end values:
 |---|---|---|
 | Principal log of the ratio, $\lvert\mathrm{Re}\,\phi\rvert < 1.5$ | 150 | 18 |
 | Two logs, each reduced to the strip $\lvert y\rvert < 1/2$ by the quasi-period, best of four sign variants | 150 | 17 |
-| Pole taken out as $\delta\operatorname{artanh}(\sqrt n\sin\phi)$, principal log of the rest: real $\phi$ | 1,000 | 0 |
+| Pole taken out as $\delta\mathrm{artanh}(\sqrt n\sin\phi)$, principal log of the rest: real $\phi$ | 1,000 | 0 |
 | The same: complex $\phi$ with $\lvert\sin\phi\rvert < 1$ | 1,617 | 0 |
 | The same: complex $\phi$ with $\lvert\sin\phi\rvert > 1$ | 2,383 | 241 |
 
 **Table 7.1.** Ways to choose the branch from the end values only.
 
-The pole term is exact, not a trick: splitting the integrand in $t$ at the poles $t_0 = \pm 1/\sqrt n$ gives $\delta\operatorname{artanh}(\sqrt n\sin\phi)$ from the pole and a remainder with no poles, whose only singularities are the branch points $t = \pm 1$ and $t = \pm 1/\sqrt m$. The remainder is single-valued in the cut $t$ plane; the ambiguity comes only from computing a theta ratio and then a logarithm. The boundary at $\lvert\sin\phi\rvert = 1$ is observed, not derived.
+The pole term is exact, not a trick: splitting the integrand in $t$ at the poles $t_0 = \pm 1/\sqrt n$ gives $\delta\mathrm{artanh}(\sqrt n\sin\phi)$ from the pole and a remainder with no poles, whose only singularities are the branch points $t = \pm 1$ and $t = \pm 1/\sqrt m$. The remainder is single-valued in the cut $t$ plane; the ambiguity comes only from computing a theta ratio and then a logarithm. The boundary at $\lvert\sin\phi\rvert = 1$ is observed, not derived.
 
 No closed form was found for $\lvert\sin\phi\rvert > 1$. The natural cut of the remaining theta factor is a straight ray in the $u$ plane, while the definition's cut is straight in $t = \sin\theta$, and the two variables are related transcendentally.
 
@@ -326,13 +326,22 @@ It holds by Cauchy's theorem when the region between the positive real axis, the
 
 Differences from mpmath:
 
-- **The direction of $N$.** mpmath sets $\mathrm{Im}\,N$ to half the imaginary part of the nearest obstacle in one quadrant, which often puts the path close to a singular point. Maxima takes the middle of the gap, around the positive real axis, between the directions of the singular points in the right half-plane, limited to $\pm45°$. Both paths have the same singular points on the same side. On 150 random arguments the worst errors went from 64.5 / 120.8 ulps to 16.2 / 24.1, double float / bigfloat, and the time roughly halved.
-- **The quadrature.** A tanh-sinh rule along the segment, generic over double float and bigfloat. It halves the step until two levels agree to $64\varepsilon$, at most 13 times; in practice 5 to 11.
+- **The direction of $N$.** mpmath sets $\mathrm{Im}\,N$ to half the imaginary part of the nearest obstacle in one quadrant, which often puts the path close to a singular point. Every point of the region of the identity has positive real part and a slope between 0 and the slope of $N$, so it is enough that no singular point in the right half-plane has a slope in that range. Maxima gives $N$ the slope in the middle of the gap in slopes around 0 that contains no singular point, limited to $\pm45°$. Both paths have the same singular points on the same side. On 150 random arguments the worst errors went from 64.5 / 120.8 ulps to 16.2 / 24.1, double float / bigfloat, and the time roughly halved.
+- **The quadrature.** A tanh-sinh rule, generic over double float and bigfloat. It halves the step until two levels agree to $64\varepsilon$, at most 13 times; with the splitting below, 4 to 9 times in practice.
+- **Splitting the path.** The segment is split at the point nearest to each of $-x$, $-y$, $-z$, $-p$, which is $\tau N$ with $\tau = \mathrm{Re}(s/N)$, when $0 < \tau < 1$, and tanh-sinh is applied to each piece. mpmath's `quadsubdiv` instead bisects until its error estimate is met, with up to 10 pieces per bit of precision.
 - **The validity test,** which includes the case of [Section 1](#1-carlsons-conditions) that mpmath omits.
 
-Two speed-ups were measured and not adopted. Splitting the path at the nearest singular point saved about 15 percent of function evaluations on random arguments, 30 to 40 percent for real negative $p$, and under 10 percent on the slowest cases. Accepting a level when it agrees with the previous one to $\mathrm{tol}^{2/3}$ instead of $\mathrm{tol}$ saved 30 to 40 percent with no loss of accuracy on the samples, but the exponent is empirical; $\mathrm{tol}^{1/2}$ raised the errors to hundreds of ulps.
+Splitting was added after finding arguments where the unsplit integral failed: with $x \approx -1.0\times10^{-9} - 1.7\times10^{-11}i$, $z \approx 7.8\times10^{-8} - 2.0\times10^{-8}i$, $y \approx 2.38 + 2.15i$, $p \approx -30.1 + 0.55i$, the path to $N = 32 - 0.020i$ passes $1.7\times10^{-11}$ from $-x$ at $t \approx 10^{-9}$, an angle of 0.017 seen from 0. Tanh-sinh used all 13 halvings and the bigfloat result was right to 19 of 32 digits; in double float such arguments gave up to 148 ulps. On 40 such cases (two of $x, y, z$ with moduli $10^{-12}$ to $10^{-3}$, $p$ near $-30$), splitting cut the evaluations from 6226 / 13089 to 1596 / 4060 and the worst error to 10.9 / 20.5 ulps; on random arguments the evaluations rose 5 to 10 percent and the worst error fell from 16.2 / 24.1 to 8.1 / 9.4. Splitting only at points within 45 degrees of the path was slightly cheaper on random arguments but needs a constant. Splitting only at the single nearest point, tried earlier, saved under 10 percent on the hard cases.
 
-On the arguments that broke the closed forms of [Section 6.6](#66-a-closed-form-for-the-integer) and [Section 7.4](#74-the-branch-of-the-logarithm), mpmath took up to 1.4 s at 16 digits and 3 s at 32; Maxima took under 16 ms in double float and up to 1.2 s at `fpprec : 32`.
+Also tried on those cases and not adopted:
+
+- **Subtracting the singular parts.** With $a$, $b$ the two small arguments and $g$ the rest of the integrand, $g(0)/(\sqrt{t+a}\sqrt{t+b})$ integrates to $2g(0)[\log(\sqrt{N+a}+\sqrt{N+b}) - \log(\sqrt a+\sqrt b)]$, the principal log being continuous because both square roots have nonnegative real part. The pole term $k(-p)/(t+p)$ integrates to $k(-p)\,\mathrm{Log}((N+p)/p)$. Good in double float on two tiny arguments (7 ulps), but the remainder still has a sharp bounded feature at $\lvert t\rvert \approx \lvert a\rvert$ from $-a$ near the path, so bigfloat still failed; worse on three tiny arguments (up to 220 ulps).
+- **An exponential substitution** $t = Nd(e^s-1)$, $d = \min\lvert\text{arg}\rvert/\lvert N\rvert$, which makes the $1/t$ region flat in $s$. Fixed the failure only together with the subtraction, and left the pole near the far end as sharp as before.
+- **Bulirsch's form.** Same singularities in another variable, and reaching its parameters from complex $x, y, z, p$ reintroduces branch choices.
+
+Two speed-ups were measured and not adopted. Accepting a level when it agrees with the previous one to $\mathrm{tol}^{2/3}$ instead of $\mathrm{tol}$ saved 30 to 40 percent with no loss of accuracy on the samples, but the exponent is empirical; $\mathrm{tol}^{1/2}$ raised the errors to hundreds of ulps.
+
+On the arguments that broke the closed forms of [Section 6.6](#66-a-closed-form-for-the-integer) and [Section 7.4](#74-the-branch-of-the-logarithm), mpmath took up to 1.4 s at 16 digits and 3 s at 32, but is accurate to under 1 ulp because it works with guard digits; Maxima, with the splitting, takes at most 12 ms in double float and 350 ms at `fpprec : 32`, with errors up to about 15 ulps.
 
 ## 10. Which Value for Complex $\phi$
 
@@ -378,6 +387,7 @@ Maxima's value at `fpprec : 32` is correct to all 32 digits there, by duplicatio
 - **$x$, $y$ or $z$ on the negative real axis.** The path passes above the branch point, giving one one-sided value by convention.
 - **The two segments of the DLMF.** The DLMF writes the integrals in $\theta$ and in $t = \sin\theta$ as equal; a pole could lie between the two segments for some arguments. Not checked.
 - **The convergence test of the quadrature** is a test, not a bound. The measured agreement is the evidence of accuracy.
+- **Tolerance per piece.** Each piece is accepted at $64\varepsilon$ relative to the piece, so a tiny piece such as $[0, 10^{-9}]$ is resolved far beyond its share of the sum. A tolerance relative to the whole integral would save evaluations.
 
 ## 13. References
 
